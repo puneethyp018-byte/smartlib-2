@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Members</h1><p>Students, staff and librarians with library access.</p></div>
+  <div class="actions"><a class="btn" href="{% url 'accounts:member_add' %}">{% icon "plus" 16 %} Add member</a></div>
+</div>
+<div class="grid g-4 mb">
+  <div class="card kpi"><div class="top"><span class="tile t4">{% icon "exam" 18 %}</span><span class="lbl">Students</span></div><div class="num">{{ summary.students }}</div><div class="sub">4 books · 14 days</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t2">{% icon "idcard" 18 %}</span><span class="lbl">Staff</span></div><div class="num">{{ summary.staff }}</div><div class="sub">10 books · 30 days</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t3">{% icon "lock" 18 %}</span><span class="lbl">Blocked</span></div><div class="num">{{ summary.blocked }}</div><div class="sub">Cannot sign in or borrow</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t5">{% icon "monitor" 18 %}</span><span class="lbl">No kiosk PIN yet</span></div><div class="num">{{ summary.no_pin }}</div><div class="sub">Must set one to use the kiosk</div></div>
+</div>
+<form class="card filters">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, USN or staff ID">
+  <select name="role" onchange="this.form.submit()"><option value="">All roles</option>{% for v, l in roles %}<option value="{{ v }}" {% if role_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn ghost">{% icon "filter" 16 %} Filter</button>
+</form>
+<div class="card table-wrap">
+  <table class="table">
+    <thead><tr><th>Member</th><th>ID</th><th>Role</th><th>Department</th><th>Books out</th><th>Kiosk PIN</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for m in page %}
+      <tr>
+        <td><a class="cell-book" href="{% url 'accounts:member_detail' m.pk %}" style="color:inherit"><span class="avatar {{ m.role }}">{{ m.initials }}</span><b>{{ m.display_name }}</b></a></td>
+        <td class="mono">{{ m.member_id }}</td>
+        <td><span class="badge {% if m.role == 'LIBRARIAN' %}teal{% elif m.role == 'STAFF' %}violet{% else %}orange{% endif %}">{{ m.get_role_display }}</span></td>
+        <td>{{ m.department.code|default:"—" }}{% if m.semester %} · Sem {{ m.semester }}{% endif %}</td>
+        <td>{{ m.open_loans }} / {{ m.max_books }}</td>
+        <td>{% if m.role == "LIBRARIAN" %}—{% elif m.has_pin %}<span class="badge green dotted">Set</span>{% else %}<span class="badge amber dotted">Not set</span>{% endif %}</td>
+        <td>{% if m.user.is_active %}<span class="badge green">Active</span>{% else %}<span class="badge red">Blocked</span>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="7">{% include "partials/_empty.html" with icon="users" title="No members found" text="Try another search." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "partials/_pagination.html" %}
+{% endblock %}

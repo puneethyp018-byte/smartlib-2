@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Currency rates{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Currency rates</h1><p>Prices of imported books are converted to Indian Rupees with these rates. Change a rate and every book in that currency is re-priced automatically.</p></div>
+  <div class="actions"><form method="post" action="{% url 'catalogue:currency_refresh' %}">{% csrf_token %}<button class="btn">{% icon "refresh" 16 %} Get today's rates</button></form></div>
+</div>
+<div class="grid g-side">
+  <div class="card table-wrap">
+    <table class="table">
+      <thead><tr><th>Currency</th><th>Books</th><th>1 unit in Rupees</th><th>Updated</th></tr></thead>
+      <tbody>{% for c in rows %}
+        <tr><td><div class="cell-book"><span class="ico-bubble {% cycle 'green' 'blue' 'violet' 'amber' 'orange' 'red' %}" style="width:38px;height:38px;font-weight:800">{{ c.symbol }}</span><div><b>{{ c.code }}</b><span class="small muted">{{ c.name }}</span></div></div></td>
+        <td>{{ c.n }}</td>
+        <td>{% if c.code == "INR" %}<b>₹1.00</b> <span class="small muted">base</span>{% else %}
+          <form method="post" action="{% url 'catalogue:currency_rate' c.pk %}" class="row">{% csrf_token %}
+            <span class="muted">₹</span><input class="input" name="rate" value="{{ c.rate_to_inr }}" inputmode="decimal" style="width:130px;min-height:36px;height:36px"><button class="btn ghost sm">Save</button>
+          </form>{% endif %}</td>
+        <td class="small muted">{{ c.updated_on|date:"d M Y, H:i" }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="card card-pad">
+    <h2>Add a currency</h2>
+    <form method="post" class="mt-s" novalidate>{% csrf_token %}
+      {% for field in form %}<div style="margin-bottom:12px">{% include "partials/_field.html" %}</div>{% endfor %}
+      <button class="btn block">{% icon "plus" 16 %} Add currency</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

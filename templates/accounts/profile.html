@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My profile{% if role != "LIBRARIAN" %}
+<div class="card card-pad mt" style="max-width:860px">
+  <div class="row"><div class="ico-bubble">{% icon "lock" 18 %}</div><div><h2>Kiosk PIN</h2><span class="small muted">{% if profile.has_pin %}<span class="badge green dotted">PIN is set</span> Change it any time.{% else %}<span class="badge amber dotted">Not set</span> You need a PIN to use the self-service kiosk.{% endif %}</span></div></div>
+  <form method="post" class="mt" novalidate>{% csrf_token %}<input type="hidden" name="form" value="pin">
+    {% include "partials/_form.html" with form=pin_form %}
+    <div class="form-actions"><button class="btn">{% icon "lock" 16 %} Save PIN</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1></div></div>
+<div class="grid g-side">
+  <div class="card card-pad">
+    <div class="k-member" style="margin-bottom:22px">
+      <span class="avatar {{ role }}" style="width:64px;height:64px;font-size:22px">{{ profile.initials }}</span>
+      <div><b style="font-size:20px">{{ profile.display_name }}</b><span class="badge {% if role == 'LIBRARIAN' %}teal{% elif role == 'STAFF' %}violet{% else %}orange{% endif %}">{{ profile.get_role_display }}</span></div>
+    </div>
+    <dl class="kv">
+      <dt>{{ profile.id_label }}</dt><dd class="mono">{{ profile.member_id }}</dd>
+      <dt>Department</dt><dd>{{ profile.department|default:"—" }}</dd>
+      {% if profile.semester %}<dt>Semester</dt><dd>{{ profile.semester }}</dd>{% endif %}
+      {% if profile.designation %}<dt>Designation</dt><dd>{{ profile.designation }}</dd>{% endif %}
+      <dt>Borrowing limit</dt><dd>{{ profile.max_books }} books for {{ profile.loan_days }} days</dd>
+      <dt>Late fine</dt><dd>{{ profile.fine_per_day|inr }} per day</dd>
+    </dl>
+  </div>
+  <div class="card card-pad">
+    <h2>Contact for alerts</h2>
+    <p class="muted small">Due date alerts are sent to this email.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="form" value="contact">
+      {% include "partials/_form.html" %}
+      <div class="form-actions"><button class="btn">Save</button><a class="btn ghost" href="{% url 'accounts:password' %}">{% icon "lock" 16 %} Change password</a></div>
+    </form>
+  </div>
+</div>
+{% if role != "LIBRARIAN" %}
+<div class="card card-pad mt" style="max-width:860px">
+  <div class="row"><div class="ico-bubble">{% icon "lock" 18 %}</div><div><h2>Kiosk PIN</h2><span class="small muted">{% if profile.has_pin %}<span class="badge green dotted">PIN is set</span> Change it any time.{% else %}<span class="badge amber dotted">Not set</span> You need a PIN to use the self-service kiosk.{% endif %}</span></div></div>
+  <form method="post" class="mt" novalidate>{% csrf_token %}<input type="hidden" name="form" value="pin">
+    {% include "partials/_form.html" with form=pin_form %}
+    <div class="form-actions"><button class="btn">{% icon "lock" 16 %} Save PIN</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

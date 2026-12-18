@@ -1,0 +1,5 @@
+title,author,edition,section,subject,department,exam,currency,price,copies,cover_image,publisher,isbn,volume,year,shelf,description
+Software Architecture in Practice,Len Bass,4th,DEPT,Software Engineering,ISE,,USD,64.99,3,software-architecture.png,Addison-Wesley,9780136886099,,2021,ISE-R2-S1,
+Deep Learning,Ian Goodfellow,1st,DEPT,Machine Learning,ISE,,USD,80.00,2,deep-learning.png,MIT Press,9780262035613,,2016,ISE-R4-S2,
+GATE Mechanical Engineering 2027,MADE EASY Team,2027,EXAM,GATE Preparation,,GATE,INR,1095,4,gate-mechanical.png,MADE EASY Publications,,,2026,EXAM-R1-S3,
+Business Today,India Today Group,Fortnightly,MAG,Business,,,INR,100,2,business-today.png,Living Media,,Dec 2026,2026,MAG-R1-S1,

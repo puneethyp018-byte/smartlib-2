@@ -1,0 +1,10 @@
+<div class="donut-wrap">
+  <svg viewBox="0 0 {{ collection.size }} {{ collection.size }}" role="img" aria-label="Collection by section">
+    {% widthratio collection.size 2 1 as c %}
+    <circle cx="{{ c }}" cy="{{ c }}" r="{{ collection.r }}" fill="none" stroke="#f2f4f7" stroke-width="{{ collection.width }}"/>
+    {% for a in collection.arcs %}<circle cx="{{ c }}" cy="{{ c }}" r="{{ collection.r }}" fill="none" stroke="{{ a.colour }}" stroke-width="{{ collection.width }}" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" transform="rotate(-90 {{ c }} {{ c }})"/>{% endfor %}
+    <text x="{{ c }}" y="{{ c }}" text-anchor="middle" dy="2" style="font:600 22px var(--font);fill:var(--text)">{{ collection.total }}</text>
+    <text x="{{ c }}" y="{{ c }}" text-anchor="middle" dy="20" style="font:500 11px var(--font);fill:var(--muted)">copies</text>
+  </svg>
+  <div class="donut-legend">{% for a in collection.arcs %}<div><i style="width:10px;height:10px;border-radius:3px;background:{{ a.colour }};display:inline-block"></i>{{ a.label }}<b>{{ a.value }} <span class="muted" style="font-weight:400">· {{ a.pct }}%</span></b></div>{% endfor %}</div>
+</div>

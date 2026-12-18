@@ -1,0 +1,61 @@
+{% load ui %}<!doctype html>
+<html lang="en">
+<head>{% include "base_head.html" %}<title>Sign in · SmartLib</title></head>
+<body>
+<div class="login">
+  <section class="login-art">
+    <div class="brand" style="padding:0">
+      <span class="brand-mark">{% icon "books" 20 %}</span>
+      <span><span class="brand-name">SmartLib</span><br><span class="brand-sub">Library Management System</span></span>
+    </div>
+    <h1>One platform for your <span>entire college library.</span></h1>
+    <p>RFID circulation, self-service checkout, automated due alerts, budget control and a digital library — in one secure system for librarians, staff and students.</p>
+    {% include "svg/login_illustration.svg" %}
+    <div class="trust">
+      <div><b>RFID</b><span>Tag on every copy</span></div>
+      <div><b>3 roles</b><span>Role-based access</span></div>
+      <div><b>24 × 7</b><span>Self-service kiosk</span></div>
+    </div>
+  </section>
+
+  <section class="login-form">
+    <div class="login-box">
+      <h2>Sign in</h2>
+      <p class="muted" style="margin:6px 0 0">Select your role and sign in with your institutional ID.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.role }}
+        <div class="role-tabs" role="tablist">
+          <button type="button" data-role="STUDENT" role="tab">{% icon "exam" 16 %}Student</button>
+          <button type="button" data-role="STAFF" role="tab">{% icon "idcard" 16 %}Staff</button>
+          <button type="button" data-role="LIBRARIAN" role="tab">{% icon "shield" 16 %}Librarian</button>
+        </div>
+        {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+        {% if messages %}{% for m in messages %}<div class="toast {{ m.tags }}" style="margin-bottom:14px">{{ m }}</div>{% endfor %}{% endif %}
+        <div class="field">
+          <label for="{{ form.member_id.id_for_label }}" id="id-label">USN</label>
+          {{ form.member_id }}
+        </div>
+        <div class="field" style="margin-top:16px">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          {{ form.password }}
+        </div>
+        <div class="row" style="margin-top:16px;justify-content:space-between">
+          <label class="check" style="padding:0"><input type="checkbox" name="remember" value="on" {% if form.remember.value or not form.is_bound %}checked{% endif %}> Keep me signed in</label>
+          <span class="small muted">30 days on this device</span>
+        </div>
+        <button class="btn lg block" style="margin-top:20px">Sign in {% icon "arrow-right" 16 %}</button>
+      </form>
+      <div class="demo">
+        <b style="color:var(--text)">Demo accounts</b> · run <code>python manage.py seed_demo</code> first<br>
+        <button type="button" data-demo="LIBRARIAN|LIB001|Library@123">Librarian</button> <code>LIB001</code> / <code>Library@123</code><br>
+        <button type="button" data-demo="STAFF|STF001|Staff@123">Staff</button> <code>STF001</code> / <code>Staff@123</code><br>
+        <button type="button" data-demo="STUDENT|1KS23IS001|Student@123">Student</button> <code>1KS23IS001</code> / <code>Student@123</code>
+      </div>
+      <div class="login-foot">{% icon "lock" 12 %} Protected by role-based access control · © {% now "Y" %} SmartLib</div>
+    </div>
+  </section>
+</div>
+{% load static %}<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

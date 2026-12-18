@@ -1,0 +1,15 @@
+{% load ui %}<a class="book-card" href="{% url 'catalogue:book_detail' book.pk %}">
+  {% include "partials/_cover.html" %}
+  <div class="meta">
+    <span class="title">{{ book.title }}</span>
+    <span class="by">{{ book.author }}</span>
+    <div class="foot">
+      {% if book.avail %}<span class="avail">{{ book.avail }} of {{ book.total }} available</span>{% else %}<span class="avail none">{% if book.total %}All issued{% else %}No copies yet{% endif %}</span>{% endif %}
+    <div class="row wrap" style="gap:6px">
+      <span class="badge">{{ book.edition }} ed.{% if book.volume %} · {{ book.volume }}{% endif %}</span>
+      {% if book.section == "MAG" %}<span class="badge violet">Magazine</span>{% elif book.section == "EXAM" %}<span class="badge orange">{{ book.exam }}</span>{% elif book.section == "REF" %}<span class="badge blue">Reference</span>{% elif book.department %}<span class="badge teal">{{ book.department.code }}</span>{% endif %}
+      {% if book.currency.code != "INR" %}<span class="badge" title="Imported book">{% icon "globe" 12 %} {{ book.currency.code }}</span>{% endif %}
+    </div>
+    </div>
+  </div>
+</a>

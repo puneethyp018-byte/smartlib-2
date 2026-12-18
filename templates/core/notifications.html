@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Alerts</h1><p>Due reminders, fines and library updates. Also sent to your email.</p></div>
+  <div class="actions"><form method="post" action="{% url 'core:notifications_read' %}">{% csrf_token %}<button class="btn ghost">{% icon "check" 16 %} Mark all read</button></form></div>
+</div>
+<div class="card" style="max-width:860px">
+  {% for n in notes %}
+  <div class="note{% if not n.is_read %} unread{% endif %}">
+    <span class="ico-bubble {% if n.level == 'danger' %}red{% elif n.level == 'warning' %}amber{% elif n.level == 'success' %}green{% else %}blue{% endif %}" style="width:38px;height:38px">{% if n.level == 'danger' %}{% icon "alert" 18 %}{% elif n.level == 'success' %}{% icon "check" 18 %}{% else %}{% icon "bell" 18 %}{% endif %}</span>
+    <div style="flex:1"><b>{{ n.title }} {% if not n.is_read %}<span class="badge teal">New</span>{% endif %}</b><span class="muted">{{ n.message }}</span></div>
+    <span class="small muted nowrap">{{ n.created_on|timesince }} ago</span>
+  </div>
+  {% empty %}{% include "partials/_empty.html" with icon="bell" title="No alerts yet" %}{% endfor %}
+</div>
+{% endblock %}

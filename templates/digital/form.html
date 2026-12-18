@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Add e-resource{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Add an e-resource</h1><p>Give a link (NPTEL, IEEE, DOAJ…) or upload a PDF. Link an e-book to its printed book to show “E-book available” on the book page.</p></div></div>
+<div class="card card-pad" style="max-width:900px">
+  <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include "partials/_form.html" %}
+    <div class="form-actions"><button class="btn">{% icon "check" 16 %} Save</button><a class="btn ghost" href="{% url 'digital:library' %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

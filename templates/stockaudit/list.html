@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Stock audit{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Stock audit</h1><p>At the end of every academic year, scan every book on the shelves with the RFID reader. Books not found are marked missing.</p></div></div>
+<div class="grid g-4 mb">
+  <div class="card kpi"><div class="top"><span class="tile t1">{% icon "books" 18 %}</span><span class="lbl">Copies on record</span></div><div class="num">{{ total_copies }}</div><div class="sub">Each with its own RFID tag</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t6">{% icon "layers" 18 %}</span><span class="lbl">Should be on shelves</span></div><div class="num">{{ shelf_count }}</div><div class="sub">Scan these during the audit</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t3">{% icon "alert" 18 %}</span><span class="lbl">Marked missing</span></div><div class="num">{{ missing }}</div><div class="sub">Found again if scanned later</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t2">{% icon "calendar" 18 %}</span><span class="lbl">Last audit</span></div><div class="num" style="font-size:22px">{{ last.academic_year|default:"—" }}</div><div class="sub">{% if last %}Closed {{ last.closed_on|date:"d M Y" }}{% else %}None yet{% endif %}</div></div>
+</div>
+<div class="grid g-side">
+  <div class="card table-wrap">
+    <table class="table"><thead><tr><th>Academic year</th><th>Started</th><th>Status</th><th>Found</th><th>On loan</th><th>Missing</th></tr></thead>
+    <tbody>{% for a in audits %}
+      <tr><td><a href="{% url 'stockaudit:detail' a.pk %}"><b>{{ a.academic_year }}</b></a></td><td>{{ a.started_on|date:"d M Y" }}</td>
+      <td>{% if a.is_open %}<span class="badge amber">In progress</span>{% else %}<span class="badge green">Closed {{ a.closed_on|date:"d M" }}</span>{% endif %}</td>
+      <td>{% if a.is_open %}{{ a.scans.count }}{% else %}{{ a.found_count }}{% endif %}</td><td>{% if a.is_open %}—{% else %}{{ a.on_loan_count }}{% endif %}</td>
+      <td>{% if a.is_open %}—{% elif a.missing_count %}<span class="badge red">{{ a.missing_count }}</span>{% else %}<span class="badge green">0</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6">{% include "partials/_empty.html" with icon="audit" title="No audits yet" %}</td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="card card-pad">
+    {% if open_audit %}
+      <div class="ico-bubble amber">{% icon "clock" %}</div><h2 class="mt-s">Audit {{ open_audit.academic_year }} is open</h2>
+      <p class="small muted">Keep scanning, then close it to get the missing list.</p>
+      <a class="btn block" href="{% url 'stockaudit:detail' open_audit.pk %}">{% icon "scan" 16 %} Continue scanning</a>
+    {% else %}
+      <div class="ico-bubble green">{% icon "audit" %}</div><h2 class="mt-s">Start a new audit</h2>
+      <p class="small muted">{{ shelf_count }} copies should be on the shelves now.</p>
+      <form method="post" action="{% url 'stockaudit:start' %}">{% csrf_token %}
+        <div class="field"><label for="ay">Academic year</label><input id="ay" name="academic_year" value="{{ suggested_year }}"></div>
+        <button class="btn block mt">{% icon "plus" 16 %} Start audit</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

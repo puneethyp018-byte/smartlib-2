@@ -1,0 +1,7 @@
+{% load ui %}{% if page.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pages">
+  {% if page.has_previous %}<a href="?{% query_with page=page.previous_page_number %}" aria-label="Previous page">{% icon "arrow-left" 16 %}</a>{% endif %}
+  <span class="cur">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{% query_with page=page.next_page_number %}" aria-label="Next page">{% icon "arrow-right" 16 %}</a>{% endif %}
+</nav>
+{% endif %}

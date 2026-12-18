@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Reservations{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reservations</h1><p>When every copy is out, members join a queue. A returned copy is kept on hold for the first member for 3 days.</p></div></div>
+<div class="grid g-3 mb">
+  <div class="card kpi"><div class="top"><span class="tile t6">{% icon "check" 18 %}</span><span class="lbl">Ready to collect</span></div><div class="num">{{ ready }}</div><div class="sub">Copies kept on the hold shelf</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t4">{% icon "clock" 18 %}</span><span class="lbl">Waiting in queue</span></div><div class="num">{{ waiting }}</div><div class="sub">Served in order of booking</div></div>
+  <div class="card kpi"><div class="top"><span class="tile t1">{% icon "bell" 18 %}</span><span class="lbl">Automatic alerts</span></div><div class="num" style="font-size:20px;margin-top:14px">On</div><div class="sub">Members are told when their copy is ready</div></div>
+</div>
+<div class="tabs"><a href="?status=active" class="{% if status == 'active' %}on{% endif %}">Active</a><a href="?status=all" class="{% if status == 'all' %}on{% endif %}">All</a></div>
+<div class="card table-wrap">
+  <table class="table"><thead><tr><th>Book</th><th>Member</th><th>Reserved on</th><th>Status</th><th>Hold copy</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><div class="cell-book">{% include "partials/_cover.html" with book=r.book size="mini" %}<div><b>{{ r.book.title|truncatechars:40 }}</b><span class="small muted">{{ r.book.edition }} ed.</span></div></div></td>
+    <td class="nowrap"><span class="cell-book"><span class="avatar {{ r.member.profile.role }}">{{ r.member.profile.initials }}</span><span><b>{{ r.member.profile.display_name }}</b><span class="small muted mono">{{ r.member.profile.member_id }}</span></span></span></td>
+    <td class="nowrap">{{ r.created_on|date:"d M Y, H:i" }}</td>
+    <td>{% if r.status == "READY" %}<span class="badge green dotted">Ready · until {{ r.hold_until|date:"d M" }}</span>{% elif r.status == "WAITING" %}<span class="badge amber dotted">Waiting · #{{ r.queue_position }}</span>{% else %}<span class="badge">{{ r.get_status_display }}</span>{% endif %}</td>
+    <td class="mono small">{{ r.held_copy.accession_no|default:"—" }}</td>
+    <td class="right">{% if r.status == "READY" or r.status == "WAITING" %}<form method="post" action="{% url 'circulation:reservation_cancel' r.pk %}">{% csrf_token %}<button class="btn ghost sm" data-confirm="Cancel this reservation?">Cancel</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">{% include "partials/_empty.html" with icon="bookmark" title="No reservations" text="Members can reserve a book when every copy is out." %}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

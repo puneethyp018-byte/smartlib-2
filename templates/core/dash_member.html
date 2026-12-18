@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My library{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">{% if role == "STAFF" %}{% icon "idcard" 14 %} Staff · {{ profile.designation|default:"Faculty" }} · {{ profile.department.code }}{% else %}{% icon "exam" 14 %} Student · {{ profile.department.code }}{% if profile.semester %} · Semester {{ profile.semester }}{% endif %}{% endif %}</span>
+    <h1>Welcome back, {{ request.user.first_name }}</h1>
+    <p>{% if active %}You have {{ active|length }} book{{ active|length|pluralize }} on loan.{% if active.0.is_overdue %} One is overdue — please return it to avoid further fines.{% endif %}{% else %}You have no books on loan.{% endif %} Your plan: {{ profile.max_books }} books for {{ profile.loan_days }} days.</p>
+    <div class="hero-stats">
+      <div class="hs"><b>{{ active|length }} / {{ profile.max_books }}</b><small>On loan</small></div>
+      <div class="hs"><b>{{ owed|inr0 }}</b><small>Fine due</small></div>
+      <div class="hs"><b>{{ borrowed_total }}</b><small>Borrowed to date</small></div>
+      {% if role == "STAFF" %}<div class="hs"><b>{{ my_recs }}</b><small>My recommendations</small></div>{% else %}<div class="hs"><b>{% if active %}{{ active.0.due_on|date:"d M" }}{% else %}—{% endif %}</b><small>Next due date</small></div>{% endif %}
+    </div>
+  </div>
+  {% include "svg/reader.svg" %}
+</section>
+
+<div class="quick mt">
+  <a class="card" href="{% url 'catalogue:books' %}"><div class="ico-bubble">{% icon "search" %}</div><div><b>Search catalogue</b><span>Live availability by edition</span></div></a>
+  <a class="card" href="{% url 'catalogue:books' %}?section=EXAM"><div class="ico-bubble orange">{% icon "exam" %}</div><div><b>Competitive exams</b><span>{{ exam_count }} titles · GATE, UPSC, CAT</span></div></a>
+  <a class="card" href="{% url 'catalogue:books' %}?section=MAG"><div class="ico-bubble violet">{% icon "magazine" %}</div><div><b>Magazines</b><span>{{ mag_count }} titles this year</span></div></a>
+  <a class="card" href="{% url 'digital:library' %}"><div class="ico-bubble blue">{% icon "globe" %}</div><div><b>E-library</b><span>E-books, e-journals, NPTEL</span></div></a>
+</div>
+
+<div class="grid g-main mt">
+  <div class="card">
+    <div class="card-head"><div class="ico-bubble amber">{% icon "bookmark" 18 %}</div><h2>Books with me</h2><a class="more" href="{% url 'circulation:my_loans' %}">Details &amp; renew</a></div>
+    {% for loan in active %}
+      <div class="loan-card">{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}
+        <div class="grow" style="flex:1;min-width:0"><b>{{ loan.copy.book.title }}</b><div class="small muted">{{ loan.copy.book.edition }} ed. · Due {{ loan.due_on|date:"D, d M Y" }}{% if loan.current_fine %} · Fine {{ loan.current_fine|inr }}{% endif %}</div></div>
+        {% include "partials/_due.html" %}
+      </div>
+    {% empty %}{% include "partials/_empty.html" with icon="book" title="No books borrowed" text="Scan a book at the kiosk to borrow it instantly." %}{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="ico-bubble red">{% icon "bell" 18 %}</div><h2>Due alerts</h2><a class="more" href="{% url 'core:notifications' %}">All</a></div>
+    {% for n in alerts %}
+      <div class="note"><span class="ico-bubble {% if n.level == 'danger' %}red{% elif n.level == 'warning' %}amber{% elif n.level == 'success' %}green{% else %}blue{% endif %}" style="width:34px;height:34px">{% if n.level == 'danger' %}{% icon "alert" 16 %}{% else %}{% icon "bell" 16 %}{% endif %}</span><div><b>{{ n.title }}</b><span class="small muted">{{ n.message }}</span></div></div>
+    {% empty %}{% include "partials/_empty.html" with icon="circle-check" title="All clear" text="No new alerts." %}{% endfor %}
+  </div>
+</div>
+
+<div class="page-head mt" style="margin-bottom:16px"><div><h2 style="font-size:18px">Popular in {{ profile.department.name|default:"the library" }}</h2><p>Most borrowed books by your classmates and colleagues.</p></div><div class="actions"><a class="btn ghost sm" href="{% url 'catalogue:recommendations' %}">{% icon "star" 14 %} By subject</a></div></div>
+<div class="books">{% for book in popular %}{% include "partials/_book_card.html" %}{% endfor %}</div>
+
+{% if picks %}
+<div class="card mt">
+  <div class="card-head"><div class="ico-bubble violet">{% icon "thumbs" 18 %}</div><h2>Recommended by your faculty</h2></div>
+  <ul class="list">{% for r in picks %}
+    <li>{% include "partials/_cover.html" with book=r.book size="mini" %}<div class="grow"><b><a href="{% url 'catalogue:book_detail' r.book_id %}" style="color:inherit">{{ r.book.title }}</a></b><span>{{ r.subject }} · “{{ r.note|default:"Must read" }}” — {{ r.staff.profile.display_name }}</span></div></li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if role == "STAFF" and my_requests %}
+<div class="card mt">
+  <div class="card-head"><div class="ico-bubble blue">{% icon "send" 18 %}</div><h2>My purchase requests</h2><a class="more" href="{% url 'catalogue:requests' %}">All</a></div>
+  <ul class="list">{% for r in my_requests %}<li><div class="grow"><b>{{ r.title }}</b><span>{{ r.author }} · {{ r.copies }} cop{{ r.copies|pluralize:"y,ies" }}</span></div><span class="badge {% if r.status == 'APPROVED' %}green{% elif r.status == 'REJECTED' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

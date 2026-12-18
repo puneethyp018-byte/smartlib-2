@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Department shelves{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Department shelves</h1><p>Books are arranged department-wise. Magazines, competitive exam and reference books have their own sections.</p></div></div>
+<div class="grid g-3">
+  {% for d in depts %}
+  <a class="card shelf-card" href="{% url 'catalogue:books' %}?department={{ d.pk }}">
+    <div class="row"><span class="code">{{ d.code }}</span><span class="spacer"></span>{% icon "chevron" 16 %}</div>
+    <div><b style="font-size:15px">{{ d.name }}</b><div class="small muted">{% icon "building" 13 %} {{ d.block|default:"Main block" }}</div></div>
+    <div class="stats3"><div><b>{{ d.titles }}</b><span>Titles</span></div><div><b>{{ d.copies }}</b><span>Copies</span></div><div><b style="color:var(--success)">{{ d.avail }}</b><span>Available</span></div></div>
+  </a>
+  {% endfor %}
+</div>
+<h2 class="mt" style="font-size:16px;margin-bottom:14px">Special sections</h2>
+<div class="grid g-3">
+  {% for code, title, text, ic, n in sections %}
+  <a class="card shelf-card" href="{% url 'catalogue:books' %}?section={{ code }}">
+    <div class="ico-bubble {% cycle 'violet' 'orange' 'blue' %}">{% icon ic 20 %}</div>
+    <div><b style="font-size:16px">{{ title }}</b><div class="small muted">{{ text }}</div></div>
+    <div class="row small muted">{% icon "layers" 14 %} {{ n }} titles</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

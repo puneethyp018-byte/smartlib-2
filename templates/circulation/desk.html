@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Issue & return desk{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Issue &amp; return desk</h1><p>Scan the member's ID card and the book's RFID tag. Due date and fines are worked out automatically.</p></div></div>
+<div class="grid g-2">
+  <div class="card card-pad">
+    <div class="row"><div class="ico-bubble green">{% icon "arrow-right" %}</div><div><h2>Issue a book</h2><span class="small muted">Member ID first, then the book</span></div></div>
+    <form method="post" class="mt" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="issue">
+      <div class="field"><label for="m1">USN / Staff ID</label><input id="m1" name="member_id" class="scan-input" placeholder="Scan ID card" value="{{ member.profile.member_id|default:'' }}" required autofocus></div>
+      <div class="field mt-s"><label for="r1">Book RFID tag or accession no.</label><input id="r1" name="rfid" class="scan-input" placeholder="Tap the book on the reader" required></div>
+      <button class="btn block mt">{% icon "check" 16 %} Issue book</button>
+    </form>
+  </div>
+  <div class="card card-pad">
+    <div class="row"><div class="ico-bubble blue">{% icon "return" %}</div><div><h2>Return a book</h2><span class="small muted">Just scan the book. Late fine is added by itself.</span></div></div>
+    <form method="post" class="mt" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="return">
+      <div class="field"><label for="r2">Book RFID tag or accession no.</label><input id="r2" name="rfid" class="scan-input" placeholder="Tap the book on the reader" required></div>
+      <button class="btn block mt" style="background:var(--info)">{% icon "return" 16 %} Return book</button>
+    </form>
+    <form method="post" class="mt" autocomplete="off" style="border-top:1px solid var(--line);padding-top:18px">{% csrf_token %}<input type="hidden" name="action" value="lookup">
+      <label class="small" for="m3" style="font-weight:600">Look up a member</label>
+      <div class="row mt-s"><input id="m3" name="member_id" class="input scan-input" placeholder="USN / Staff ID" required><button class="btn ghost">{% icon "search" 16 %}</button></div>
+    </form>
+  </div>
+</div>
+
+{% if member %}
+<div class="card mt">
+  <div class="card-head"><span class="avatar {{ member.profile.role }}">{{ member.profile.initials }}</span><div><h2>{{ member.profile.display_name }}</h2><span class="small muted">{{ member.profile.get_role_display }} · {{ member.profile.member_id }} · {{ member.profile.department|default:"" }}</span></div>
+    <span class="spacer"></span><span class="badge {% if member_owed %}red{% else %}green{% endif %}">Fine due {{ member_owed|inr }}</span><span class="badge">{{ member_loans|length }} / {{ member.profile.max_books }} books</span>
+    <a class="more" href="{% url 'accounts:member_detail' member.profile.pk %}">Profile</a></div>
+  <ul class="list">{% for loan in member_loans %}<li>{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}<div class="grow"><b>{{ loan.copy.book.title }}</b><span class="mono">{{ loan.copy.accession_no }}</span></div><span class="small muted">Due {{ loan.due_on|date:"d M" }}</span>{% include "partials/_due.html" %}</li>
+  {% empty %}<li class="muted">No books with this member.</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card mt table-wrap">
+  <div class="card-head"><div class="ico-bubble">{% icon "clock" 18 %}</div><h2>Today at the desk and kiosk</h2></div>
+  <table class="table">
+    <thead><tr><th>Book</th><th>Member</th><th>Action</th><th>Via</th><th>Due</th><th class="right">Fine</th></tr></thead>
+    <tbody>{% for loan in recent %}
+      <tr><td><b>{{ loan.copy.book.title|truncatechars:45 }}</b><div class="small muted mono">{{ loan.copy.accession_no }}</div></td>
+      <td>{{ loan.member.profile.display_name }}</td>
+      <td>{% if loan.returned_on %}<span class="badge blue">Returned {{ loan.returned_on|time:"H:i" }}</span>{% else %}<span class="badge green">Issued {{ loan.issued_on|time:"H:i" }}</span>{% endif %}</td>
+      <td>{{ loan.get_channel_display }}</td><td>{{ loan.due_on|date:"d M" }}</td><td class="right">{% if loan.fine_amount %}{{ loan.fine_amount|inr }}{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6">{% include "partials/_empty.html" with icon="clock" title="Nothing yet today" %}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

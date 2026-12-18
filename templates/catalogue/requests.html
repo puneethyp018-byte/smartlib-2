@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Book requests{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if is_lib %}Purchase requests from staff{% else %}Request a book{% endif %}</h1><p>{% if is_lib %}Approve what fits the budget, then record the purchase under Financial year.{% else %}Ask the library to buy a book for your subject.{% endif %}</p></div>
+{% if is_lib %}<div class="actions"><a class="btn" href="{% url 'finance:purchase_add' %}">{% icon "receipt" 16 %} Record purchase</a></div>{% endif %}</div>
+<div class="grid {% if not is_lib %}g-side{% endif %}">
+  <div class="card table-wrap">
+    <table class="table">
+      <thead><tr><th>Book</th>{% if is_lib %}<th>Requested by</th>{% endif %}<th>Copies</th><th>Reason</th><th>Status</th>{% if is_lib %}<th></th>{% endif %}</tr></thead>
+      <tbody>{% for r in reqs %}
+        <tr><td><b>{{ r.title }}</b><div class="small muted">{{ r.author }}{% if r.edition %} · {{ r.edition }} ed.{% endif %}</div></td>
+        {% if is_lib %}<td>{{ r.requested_by.profile.display_name }}<div class="small muted">{{ r.created_on|date:"d M Y" }}</div></td>{% endif %}
+        <td>{{ r.copies }}</td><td class="small">{{ r.reason }}{% if r.librarian_note %}<div class="muted">Librarian: {{ r.librarian_note }}</div>{% endif %}</td>
+        <td><span class="badge {% if r.status == 'APPROVED' %}green{% elif r.status == 'REJECTED' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td>
+        {% if is_lib %}<td class="right">{% if r.status == "PENDING" %}
+          <form method="post" action="{% url 'catalogue:request_decide' r.pk %}" class="row" style="justify-content:flex-end">{% csrf_token %}
+            <input class="input" name="note" placeholder="Note (optional)" style="min-height:32px;height:32px;width:150px;font-size:13px">
+            <button class="btn sm" name="decision" value="APPROVED">{% icon "check" 14 %}</button>
+            <button class="btn ghost sm" name="decision" value="REJECTED">{% icon "x" 14 %}</button>
+          </form>{% endif %}</td>{% endif %}</tr>
+      {% empty %}<tr><td colspan="6">{% include "partials/_empty.html" with icon="inbox" title="No requests" %}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if form %}
+  <div class="card card-pad">
+    <h2>New request</h2>
+    <form method="post" class="mt-s" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+      {% for field in form %}<div style="margin-bottom:12px">{% include "partials/_field.html" %}</div>{% endfor %}
+      <button class="btn block">{% icon "send" 16 %} Send request</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

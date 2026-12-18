@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Recommended books{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Popular books by subject</h1><p>Ranked by how often students and staff borrow them, plus picks from your faculty.</p></div></div>
+<form class="card filters">
+  <label class="small muted" for="subj" style="font-weight:600">Subject</label>
+  <select id="subj" name="subject" onchange="this.form.submit()" style="min-width:280px">{% for s in subjects %}<option {% if subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <noscript><button class="btn">Show</button></noscript>
+</form>
+<div class="grid g-main">
+  <div>
+    <h2 style="margin-bottom:14px">Most borrowed in {{ subject }}</h2>
+    {% if popular %}<div class="books">{% for book in popular %}{% include "partials/_book_card.html" %}{% endfor %}</div>
+    {% else %}<div class="card">{% include "partials/_empty.html" with icon="book" title="No books for this subject" %}</div>{% endif %}
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head"><div class="ico-bubble violet">{% icon "thumbs" 18 %}</div><h2>Faculty picks</h2></div>
+      {% for r in picks %}
+        <div class="note">{% include "partials/_cover.html" with book=r.book size="mini" %}<div><b><a href="{% url 'catalogue:book_detail' r.book_id %}" style="color:inherit">{{ r.book.title }}</a></b><span class="small muted">“{{ r.note|default:"Recommended" }}” — {{ r.staff.profile.display_name }}</span></div></div>
+      {% empty %}<div class="card-body small muted">No faculty picks for this subject yet.</div>{% endfor %}
+    </div>
+    <div class="card mt">
+      <div class="card-head"><div class="ico-bubble amber">{% icon "trending" 18 %}</div><h2>Trending in the library</h2></div>
+      <ul class="list">{% for b in trending %}<li><b style="width:22px;color:var(--muted)">{{ forloop.counter }}</b><div class="grow"><b><a href="{% url 'catalogue:book_detail' b.pk %}" style="color:inherit">{{ b.title }}</a></b><span>{{ b.subject }}</span></div><span class="badge">{{ b.loan_count }} loans</span></li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

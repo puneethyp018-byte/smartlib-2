@@ -1,0 +1,108 @@
+{% extends "base.html" %}{% load ui humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="banner">
+  <div style="position:relative">
+    <h1>Good {{ greeting }}, {{ request.user.first_name }}</h1>
+    <p>{% now "l, d F Y" %} · Here is how your library is doing today.</p>
+    <div class="chips">
+      <span class="chip">{% icon "arrow-right" 14 %} <b>{{ stats.issued_today }}</b> issued today</span>
+      <span class="chip">{% icon "return" 14 %} <b>{{ stats.returned_today }}</b> returned today</span>
+      <span class="chip">{% icon "monitor" 14 %} <b>{{ stats.kiosk_today }}</b> via kiosk</span>
+      <span class="chip">{% icon "inbox" 14 %} <b>{{ pending_requests }}</b> requests waiting</span>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'finance:report' %}" target="_blank">{% icon "file" 16 %} PDF report</a>
+    <form method="post" action="{% url 'circulation:run_alerts' %}">{% csrf_token %}<button class="btn ghost">{% icon "send" 16 %} Send alerts</button></form>
+    <a class="btn white" href="{% url 'circulation:desk' %}">{% icon "scan" 16 %} Issue / return</a>
+  </div>
+</section>
+
+<div class="grid g-4">
+  <a class="card kpi" href="{% url 'catalogue:books' %}">
+    <div class="top"><span class="tile t1">{% icon "books" 18 %}</span><span class="lbl">Total copies</span></div>
+    <div class="num">{{ stats.copies|intcomma }}</div>
+    <div class="sub">{{ avail_pct }}% on the shelf now</div>
+    <div class="meter"><div style="width:{{ avail_pct }}%"></div></div>
+  </a>
+  <a class="card kpi" href="{% url 'circulation:loans' %}">
+    <div class="top"><span class="tile t2">{% icon "swap" 18 %}</span><span class="lbl">Currently issued</span></div>
+    <div class="num">{{ stats.issued }}</div>
+    <div class="sub"><span class="badge {% if trend >= 0 %}green{% else %}red{% endif %}">{% if trend >= 0 %}↑{% else %}↓{% endif %} {{ trend|stringformat:"d"|cut:"-" }}%</span> vs last month</div>
+    {% include "partials/_spark.html" with sp=spark_issued colour="#6d28d9" id="a" %}
+  </a>
+  <a class="card kpi" href="{% url 'circulation:loans' %}?status=overdue">
+    <div class="top"><span class="tile t3">{% icon "alert" 18 %}</span><span class="lbl">Overdue</span></div>
+    <div class="num">{{ stats.overdue }}</div>
+    <div class="sub">{{ overdue_pct }}% of books on loan</div>
+    <div class="meter red"><div style="width:{{ overdue_pct }}%"></div></div>
+  </a>
+  <a class="card kpi" href="{% url 'circulation:fines' %}">
+    <div class="top"><span class="tile t4">{% icon "rupee" 18 %}</span><span class="lbl">Fines outstanding</span></div>
+    <div class="num">{{ stats.fines|inr0 }}</div>
+    <div class="sub">{{ returns_week }} returns this week</div>
+    {% include "partials/_spark.html" with sp=spark_returned colour="#dc6803" id="b" %}
+  </a>
+</div>
+
+<div class="grid g-main mt">
+  <div class="card">
+    <div class="card-head"><div><h2>Circulation trend</h2><span class="sub">Last 30 days</span></div>
+      <div class="legend" style="margin-left:auto"><span><i style="background:#1d4ed8"></i>Issued {{ issued_30 }}</span><span><i style="background:#53b1fd"></i>Returned {{ returned_30 }}</span></div></div>
+    <div class="card-body">{% include "partials/_line_chart.html" %}</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Collection mix</h2><span class="sub">Copies by section</span></div><a class="more" href="{% url 'catalogue:departments' %}">Shelves {% icon "chevron" 14 %}</a></div>
+    <div class="card-body">{% include "partials/_donut.html" %}</div>
+  </div>
+</div>
+
+<div class="grid g-main mt">
+  <div class="card table-wrap">
+    <div class="card-head"><div><h2>Overdue books</h2><span class="sub">Oldest first · fine grows daily</span></div><a class="more" href="{% url 'circulation:loans' %}?status=overdue">View all {% icon "chevron" 14 %}</a></div>
+    {% if overdue %}
+    <table class="table"><thead><tr><th>Book</th><th>Member</th><th>Due</th><th class="right">Fine</th><th>Status</th></tr></thead><tbody>
+      {% for loan in overdue %}<tr>
+        <td><div class="cell-book">{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}<div><b>{{ loan.copy.book.title|truncatechars:34 }}</b><span class="small muted mono">{{ loan.copy.accession_no }}</span></div></div></td>
+        <td class="nowrap">{{ loan.member.profile.display_name }}<div class="small muted mono">{{ loan.member.profile.member_id }}</div></td>
+        <td class="nowrap">{{ loan.due_on|date:"d M Y" }}</td><td class="right"><b>{{ loan.current_fine|inr }}</b></td><td>{% include "partials/_due.html" %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}{% include "partials/_empty.html" with icon="circle-check" title="Nothing overdue" text="Every book is within its due date." %}{% endif %}
+  </div>
+  <div class="grid" style="gap:20px;align-content:start">
+    <div class="card">
+      <div class="card-head"><div><h2>{% if fy %}FY {{ fy.name }} budget{% else %}Budget{% endif %}</h2><span class="sub">Spent vs allocated</span></div><a class="more" href="{% url 'finance:overview' %}">Details {% icon "chevron" 14 %}</a></div>
+      <div class="card-body">{% if fy %}
+        <div class="row" style="align-items:baseline"><span style="font-size:24px;font-weight:600" class="tnum">{{ fy.total_spent|inr0 }}</span><span class="muted">of {{ fy.budget|inr0 }}</span><span class="spacer"></span><b>{{ fy.used_percent }}%</b></div>
+        <div class="progress mt-s {% if fy.used_percent > 85 %}warn{% endif %}"><div style="width:{{ fy.used_percent }}%"></div></div>
+        <dl class="kv mt-s"><dt>Balance</dt><dd style="color:var(--success)">{{ fy.balance|inr0 }}</dd><dt>Copies bought</dt><dd>{{ fy.books_bought }}</dd><dt>Fines collected</dt><dd>{{ fy.fines_collected|inr0 }}</dd></dl>
+      {% else %}{% include "partials/_empty.html" with icon="calendar" title="No financial year set" %}{% endif %}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Copies by department</h2></div></div>
+      <div class="card-body"><div class="hbars">{% for d in depts %}<div class="hbar"><b>{{ d.label }}</b><div class="track"><div class="fill" style="width:{{ d.height }}%"></div></div><span class="right muted tnum">{{ d.value }}</span></div>{% endfor %}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g-3 mt">
+  <a class="card kpi" href="{% url 'catalogue:requests' %}"><div class="top"><span class="tile t2">{% icon "inbox" 18 %}</span><span class="lbl">Pending purchase requests</span></div><div class="num">{{ pending_requests }}</div><div class="sub">From teaching staff</div></a>
+  <a class="card kpi" href="{% url 'stockaudit:list' %}"><div class="top"><span class="tile t6">{% icon "audit" 18 %}</span><span class="lbl">{% if open_audit %}Stock audit {{ open_audit.academic_year }}{% else %}Copies marked missing{% endif %}</span></div><div class="num">{% if open_audit %}Open{% else %}{{ stats.missing }}{% endif %}</div><div class="sub">Annual RFID stock verification</div></a>
+  <a class="card kpi" href="{% url 'accounts:members' %}"><div class="top"><span class="tile t5">{% icon "users" 18 %}</span><span class="lbl">Active members</span></div><div class="num">{{ stats.students|add:stats.staff }}</div><div class="sub">{{ stats.students }} students · {{ stats.staff }} staff</div></a>
+</div>
+
+<div class="card mt table-wrap">
+  <div class="card-head"><div><h2>Recent transactions</h2><span class="sub">Desk and kiosk</span></div><a class="more" href="{% url 'circulation:loans' %}?status=all">All loans {% icon "chevron" 14 %}</a></div>
+  <table class="table">
+    <thead><tr><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Channel</th><th>Status</th></tr></thead>
+    <tbody>{% for loan in recent %}
+      <tr><td><div class="cell-book">{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}<div><b>{{ loan.copy.book.title|truncatechars:42 }}</b><span class="small muted mono">{{ loan.copy.accession_no }}</span></div></div></td>
+      <td>{{ loan.member.profile.display_name }}<div class="small muted">{{ loan.member.profile.get_role_display }}</div></td>
+      <td class="nowrap">{{ loan.issued_on|date:"d M, H:i" }}</td><td class="nowrap">{{ loan.due_on|date:"d M Y" }}</td>
+      <td>{% if loan.channel == "KIOSK" %}<span class="badge blue">{% icon "monitor" 12 %} Kiosk</span>{% else %}<span class="badge">Desk</span>{% endif %}</td>
+      <td>{% include "partials/_due.html" %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

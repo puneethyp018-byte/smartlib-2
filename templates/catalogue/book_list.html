@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ header.0 }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ header.0 }}</h1><p>{{ header.1 }} · {{ page.paginator.count }} title{{ page.paginator.count|pluralize }}</p></div>
+  {% if role == "LIBRARIAN" %}<div class="actions"><a class="btn ghost" href="{% url 'catalogue:export' %}">{% icon "download" 16 %} Export CSV</a><a class="btn ghost" href="{% url 'catalogue:import' %}">{% icon "upload" 16 %} Import CSV</a><a class="btn" href="{% url 'catalogue:book_add' %}">{% icon "plus" 16 %} Add book</a></div>{% endif %}
+</div>
+<div class="tabs">
+  <a href="?" class="{% if not f.section %}on{% endif %}">All</a>
+  {% for v, l in sections %}<a href="?section={{ v }}" class="{% if f.section == v %}on{% endif %}">{{ l }}</a>{% endfor %}
+</div>
+<form class="card filters">
+  {% if f.section %}<input type="hidden" name="section" value="{{ f.section }}">{% endif %}
+  <input type="search" name="q" value="{{ f.q }}" placeholder="Title, author, ISBN, RFID or accession no.">
+  {% if f.section == "EXAM" %}
+  <select name="exam"><option value="">All exams</option>{% for e in exams %}<option {% if f.exam == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  {% else %}
+  <select name="department"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.pk }}" {% if f.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} · {{ d.name }}</option>{% endfor %}</select>
+  {% endif %}
+  <select name="subject"><option value="">All subjects</option>{% for s in subjects %}<option {% if f.subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <select name="sort"><option value="title" {% if sort == "title" %}selected{% endif %}>A to Z</option><option value="new" {% if sort == "new" %}selected{% endif %}>Newest</option><option value="popular" {% if sort == "popular" %}selected{% endif %}>Most copies</option></select>
+  <label class="check"><input type="checkbox" name="available" value="1" {% if request.GET.available %}checked{% endif %}> Available now</label>
+  <label class="check"><input type="checkbox" name="imported" value="1" {% if request.GET.imported %}checked{% endif %}> Imported</label>
+  <button class="btn">{% icon "search" 16 %} Search</button>
+</form>
+{% if page.object_list %}
+<div class="books">{% for book in page %}{% include "partials/_book_card.html" %}{% endfor %}</div>
+{% include "partials/_pagination.html" %}
+{% else %}
+<div class="card">{% include "partials/_empty.html" with icon="search" title="No books match" text="Try fewer filters or another word." %}</div>
+{% endif %}
+{% endblock %}

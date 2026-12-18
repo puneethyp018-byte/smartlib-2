@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Digital library{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>E-books, e-journals &amp; e-resources</h1><p>Read online from anywhere. Some resources open only on the campus network.</p></div>
+{% if role == "LIBRARIAN" %}<div class="actions"><a class="btn" href="{% url 'digital:add' %}">{% icon "plus" 16 %} Add e-resource</a></div>{% endif %}</div>
+<div class="tabs">
+  <a href="?" class="{% if not kind %}on{% endif %}">All <span class="n">{{ total }}</span></a>
+  {% for v, l in kinds %}<a href="?kind={{ v }}" class="{% if kind == v %}on{% endif %}">{{ l }}{% for k, n in counts.items %}{% if k == v %} <span class="n">{{ n }}</span>{% endif %}{% endfor %}</a>{% endfor %}
+</div>
+<form class="card filters">{% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}<input type="search" name="q" value="{{ q }}" placeholder="Search title, subject or publisher"><button class="btn">{% icon "search" 16 %} Search</button></form>
+<div class="grid g-3">
+  {% for e in items %}
+  <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+    <div class="row"><span class="ico-bubble {% if e.kind == 'EBOOK' %}{% elif e.kind == 'EJOURNAL' %}violet{% elif e.kind == 'VIDEO' %}orange{% else %}blue{% endif %}">{% if e.kind == 'EBOOK' %}{% icon "file" %}{% elif e.kind == 'EJOURNAL' %}{% icon "journal" %}{% elif e.kind == 'VIDEO' %}{% icon "video" %}{% else %}{% icon "database" %}{% endif %}</span>
+      <span class="spacer"></span>{% if e.access == "OPEN" %}<span class="badge green">Open access</span>{% else %}<span class="badge amber">{% icon "lock" 12 %} Campus only</span>{% endif %}</div>
+    <div><b style="font-size:15.5px">{{ e.title }}</b><div class="small muted">{{ e.get_kind_display }} · {{ e.publisher|default:"" }}{% if e.identifier %} · <span class="mono">{{ e.identifier }}</span>{% endif %}</div></div>
+    {% if e.description %}<p class="small" style="margin:0">{{ e.description|truncatechars:120 }}</p>{% endif %}
+    <div class="row wrap" style="gap:6px;margin-top:auto"><span class="badge teal">{{ e.subject }}</span>{% if e.book %}<a class="badge blue" href="{% url 'catalogue:book_detail' e.book_id %}">{% icon "book" 12 %} Print copy in library</a>{% endif %}</div>
+    <div class="row"><span class="small muted">{% icon "eye" 14 %} {{ e.views }} opened</span><span class="spacer"></span>
+      <form method="post" action="{% url 'digital:open' e.pk %}" target="_blank">{% csrf_token %}<button class="btn soft sm">{% icon "external" 14 %} Open</button></form></div>
+  </div>
+  {% empty %}<div class="card" style="grid-column:1/-1">{% include "partials/_empty.html" with icon="globe" title="Nothing found" %}</div>{% endfor %}
+</div>
+{% endblock %}

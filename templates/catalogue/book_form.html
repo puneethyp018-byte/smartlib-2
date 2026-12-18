@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if book %}Edit book{% else %}Add book{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if book %}Edit “{{ book.title }}”{% else %}Add a new book{% endif %}</h1><p>Department books need a department. Exam books need the exam name. Imported books: pick the currency, the Rupee price is worked out for you.</p></div></div>
+<div class="card card-pad" style="max-width:960px">
+  <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% include "partials/_form.html" %}
+    <div id="convert" class="convert">{% icon "rupee" 16 %}</div>
+    <div class="form-actions"><button class="btn">{% icon "check" 16 %} {% if book %}Save changes{% else %}Save and add copies{% endif %}</button><a class="btn ghost" href="{% if book %}{% url 'catalogue:book_detail' book.pk %}{% else %}{% url 'catalogue:books' %}{% endif %}">Cancel</a></div>
+  </form>
+</div>
+<script id="rates-data" type="application/json">{{ rates_json|safe }}</script>
+{% endblock %}
+{% block scripts %}{% endblock %}

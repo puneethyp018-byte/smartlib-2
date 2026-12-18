@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1>{% if purchase %}<p>Each book bought gets its own RFID-tagged copy on the shelf. Foreign prices are converted to Rupees.</p>{% endif %}</div></div>
+<div class="card card-pad" style="max-width:860px">
+  <form method="post" novalidate>{% csrf_token %}{% include "partials/_form.html" %}
+    {% if purchase %}<div id="convert" class="convert"></div>{% endif %}
+    <div class="form-actions"><button class="btn">{% icon "check" 16 %} Save</button><a class="btn ghost" href="{% url 'finance:overview' %}">Cancel</a></div>
+  </form>
+</div>
+{% if rates_json %}<script id="rates-data" type="application/json">{{ rates_json|safe }}</script>{% endif %}
+{% endblock %}

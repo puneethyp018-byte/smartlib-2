@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ member.display_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="k-member">
+    <span class="avatar {{ member.role }}" style="width:64px;height:64px;font-size:22px">{{ member.initials }}</span>
+    <div><span class="eyebrow">{{ member.get_role_display }}</span><h1>{{ member.display_name }}</h1></div>
+  </div>
+  <div class="actions">
+    {% if member.role != "LIBRARIAN" %}<form method="post" action="{% url 'accounts:member_reset_pin' member.pk %}">{% csrf_token %}<button class="btn ghost" data-confirm="Clear this member's kiosk PIN?">{% icon "refresh" 16 %} Reset kiosk PIN</button></form>{% endif %}
+    <form method="post" action="{% url 'accounts:member_toggle' member.pk %}">{% csrf_token %}
+      {% if member.user.is_active %}<button class="btn ghost" data-confirm="Block this member from borrowing and signing in?">{% icon "lock" 16 %} Block</button>{% else %}<button class="btn">{% icon "check" 16 %} Unblock</button>{% endif %}
+    </form>
+  </div>
+</div>
+<div class="grid g-4 mb">
+  <div class="card stat"><div class="ico-bubble">{% icon "idcard" %}</div><div><div class="num mono" style="font-size:18px">{{ member.member_id }}</div><div class="lbl">{{ member.id_label }}</div></div></div>
+  <div class="card stat"><div class="ico-bubble blue">{% icon "building" %}</div><div><div class="num" style="font-size:18px">{{ member.department.code|default:"—" }}</div><div class="lbl">{{ member.department|default:"No department" }}</div></div></div>
+  <div class="card stat"><div class="ico-bubble amber">{% icon "book" %}</div><div><div class="num">{{ loans|length }}</div><div class="lbl">Loans on record</div></div></div>
+  <div class="card stat"><div class="ico-bubble red">{% icon "rupee" %}</div><div><div class="num">{{ owed|inr }}</div><div class="lbl">Fine owed</div></div></div>
+</div>
+<div class="card table-wrap">
+  <div class="card-head"><h2>Borrowing history</h2></div>
+  <table class="table">
+    <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Via</th><th>Status</th><th class="right">Fine</th></tr></thead>
+    <tbody>
+    {% for loan in loans %}
+      <tr><td><a href="{% url 'catalogue:book_detail' loan.copy.book_id %}">{{ loan.copy.book.title }}</a><div class="small muted mono">{{ loan.copy.accession_no }}</div></td>
+      <td>{{ loan.issued_on|date:"d M Y" }}</td><td>{{ loan.due_on|date:"d M Y" }}</td><td>{{ loan.returned_on|date:"d M Y"|default:"—" }}</td>
+      <td><span class="badge">{{ loan.get_channel_display }}</span></td><td>{% include "partials/_due.html" %}</td>
+      <td class="right">{% if loan.current_fine %}{{ loan.current_fine|inr }}{% if loan.fine_paid_on %} <span class="badge green">Paid</span>{% endif %}{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7">{% include "partials/_empty.html" with icon="book" title="No loans yet" %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Loans{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Loans</h1><p>Every issue and return, with due dates and fines.</p></div>
+<div class="actions"><a class="btn ghost" href="{% url 'circulation:export' %}">{% icon "download" 16 %} Export CSV</a><form method="post" action="{% url 'circulation:run_alerts' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn ghost">{% icon "send" 16 %} Send due alerts</button></form></div></div>
+<div class="tabs">
+  <a href="?status=active" class="{% if status == 'active' %}on{% endif %}">Active</a>
+  <a href="?status=overdue" class="{% if status == 'overdue' %}on{% endif %}">Overdue</a>
+  <a href="?status=returned" class="{% if status == 'returned' %}on{% endif %}">Returned</a>
+  <a href="?status=all" class="{% if status == 'all' %}on{% endif %}">All</a>
+</div>
+<form class="card filters"><input type="hidden" name="status" value="{{ status }}"><input type="search" name="q" value="{{ q }}" placeholder="USN, staff ID, book title or RFID"><button class="btn">{% icon "search" 16 %} Search</button></form>
+<div class="card table-wrap">
+  <table class="table">
+    <thead><tr><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Fine</th><th></th></tr></thead>
+    <tbody>{% for loan in page %}
+      <tr><td><div class="cell-book">{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}<div><b>{{ loan.copy.book.title|truncatechars:40 }}</b><span class="small muted mono">{{ loan.copy.accession_no }}</span></div></div></td>
+      <td><a href="{% url 'accounts:member_detail' loan.member.profile.pk %}">{{ loan.member.profile.display_name }}</a><div class="small muted mono">{{ loan.member.profile.member_id }}</div></td>
+      <td>{{ loan.issued_on|date:"d M Y" }}<div class="small muted">{{ loan.get_channel_display }}</div></td><td>{{ loan.due_on|date:"d M Y" }}</td>
+      <td>{% include "partials/_due.html" %}</td>
+      <td class="right">{% if loan.current_fine %}{{ loan.current_fine|inr }}{% if loan.fine_paid_on %}<div><span class="badge green">Paid</span></div>{% endif %}{% else %}—{% endif %}</td>
+      <td class="right">{% if loan.is_open and not loan.is_overdue and loan.renewals == 0 %}<form method="post" action="{% url 'circulation:renew' loan.pk %}">{% csrf_token %}<button class="btn ghost sm">{% icon "refresh" 14 %} Renew</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7">{% include "partials/_empty.html" with icon="swap" title="No loans here" %}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "partials/_pagination.html" %}
+{% endblock %}

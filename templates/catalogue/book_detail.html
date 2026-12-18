@@ -1,0 +1,110 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<div class="card card-pad">
+  <div class="detail">
+    <div>{% include "partials/_cover.html" %}
+      {% if ebooks %}<div class="mt-s">{% for e in ebooks %}<form method="post" action="{% url 'digital:open' e.pk %}" target="_blank">{% csrf_token %}<button class="btn soft block">{% icon "file" 16 %} Read e-book</button></form>{% endfor %}</div>{% endif %}
+    </div>
+    <div>
+      <div class="row wrap" style="gap:8px">
+        <span class="badge {% if book.section == 'MAG' %}violet{% elif book.section == 'EXAM' %}orange{% elif book.section == 'REF' %}blue{% else %}teal{% endif %}">{{ book.get_section_display }}{% if book.exam %} · {{ book.exam }}{% endif %}</span>
+        {% if book.department %}<span class="badge">{{ book.department }}</span>{% endif %}
+        {% if book.is_imported %}<span class="badge amber">{% icon "globe" 12 %} Imported</span>{% endif %}
+        {% if ebooks %}<span class="badge blue">{% icon "file" 12 %} E-book available</span>{% endif %}
+      </div>
+      <h1 style="margin-top:12px">{{ book.title }}</h1>
+      <p class="muted" style="font-size:16px;margin:6px 0 0">by <b style="color:var(--text)">{{ book.author }}</b>{% if book.publisher %} · {{ book.publisher }}{% endif %}{% if book.year %}, {{ book.year }}{% endif %}</p>
+      <div class="facts">
+        <div class="fact"><small>Edition</small><b>{{ book.edition }}</b></div>
+        <div class="fact"><small>Volume</small><b>{{ book.volume|default:"—" }}</b></div>
+        <div class="fact"><small>Available</small><b style="color:{% if book.avail %}var(--success){% else %}var(--danger){% endif %}">{{ book.avail }} of {{ book.total }}</b></div>
+        <div class="fact"><small>Shelf</small><b>{{ book.shelf|default:"—" }}</b></div>
+        <div class="fact"><small>Subject</small><b>{{ book.subject }}</b></div>
+        <div class="fact"><small>ISBN / ISSN</small><b class="mono">{{ book.isbn|default:"—" }}</b></div>
+        <div class="fact"><small>Times borrowed</small><b>{{ times_borrowed }}</b></div>
+        <div class="fact"><small>Language</small><b>English</b></div>
+      </div>
+      <div class="price-box">
+        <div class="ico-bubble amber">{% icon "rupee" %}</div>
+        <div><div class="big">{{ book.price_inr|inr }}</div><div class="small muted">{% if book.is_imported %}Bought at {{ book.currency.symbol }}{{ book.price_original }} {{ book.currency.code }} · converted at ₹{{ book.currency.rate_to_inr }} per {{ book.currency.code }}{% else %}Price in Indian Rupees{% endif %}</div></div>
+      </div>
+      {% if book.description %}<p style="margin-top:18px">{{ book.description }}</p>{% endif %}
+      <div class="row wrap mt">
+        {% if role == "LIBRARIAN" %}
+          <a class="btn" href="{% url 'catalogue:copies_add' book.pk %}">{% icon "rfid" 16 %} Add RFID copies</a>
+          <a class="btn ghost" href="{% url 'catalogue:book_edit' book.pk %}">{% icon "edit" 16 %} Edit</a>
+        {% elif has_loan %}
+          <span class="badge blue" style="padding:6px 12px">{% icon "bookmark" 14 %} You have this book</span>
+        {% elif my_res %}
+          {% if my_res.status == "READY" %}<span class="badge green" style="padding:6px 12px">{% icon "check" 14 %} Kept for you until {{ my_res.hold_until|date:"d M" }} — scan it at the kiosk</span>
+          {% else %}<span class="badge amber" style="padding:6px 12px">{% icon "clock" 14 %} Reserved · you are #{{ my_res.queue_position }} in the queue</span>{% endif %}
+          <form method="post" action="{% url 'circulation:reservation_cancel' my_res.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn ghost sm">Cancel reservation</button></form>
+        {% elif book.avail %}
+          <span class="badge green" style="padding:6px 12px">{% icon "monitor" 14 %} On shelf {{ book.shelf|default:"" }} — scan it at the kiosk</span>
+        {% elif book.total and book.section != "REF" %}
+          <form method="post" action="{% url 'circulation:reserve' book.pk %}">{% csrf_token %}<button class="btn">{% icon "bookmark" 16 %} Reserve this book</button></form>
+          <span class="small muted">All copies are out{% if queue %} · {{ queue }} waiting{% endif %}. We keep the next returned copy for you for 3 days.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g-main mt">
+  <div class="card table-wrap">
+    <div class="card-head"><div class="ico-bubble">{% icon "rfid" 18 %}</div><h2>Copies</h2><span class="muted small">Each copy has its own RFID tag</span></div>
+    <table class="table">
+      <thead><tr><th>Accession</th>{% if role == "LIBRARIAN" %}<th>RFID tag</th>{% endif %}<th>Status</th>{% if role == "LIBRARIAN" %}<th>With</th><th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for copy, loan in copies %}
+        <tr><td class="mono">{{ copy.accession_no }}</td>
+        {% if role == "LIBRARIAN" %}<td class="mono small">{{ copy.rfid_tag }}</td>{% endif %}
+        <td><span class="badge {% if copy.status == 'AVAILABLE' %}green{% elif copy.status == 'ON_HOLD' %}amber{% elif copy.status == 'ISSUED' %}blue{% elif copy.status == 'WITHDRAWN' %}{% else %}red{% endif %}">{{ copy.get_status_display }}</span>{% if loan and role != "LIBRARIAN" %}{% endif %}</td>
+        {% if role == "LIBRARIAN" %}
+          <td>{% if loan %}<a href="{% url 'accounts:member_detail' loan.member.profile.pk %}">{{ loan.member.profile.display_name }}</a><div class="small muted">due {{ loan.due_on|date:"d M" }}</div>{% else %}—{% endif %}</td>
+          <td class="right">{% if copy.status != "ISSUED" %}
+            <form method="post" action="{% url 'catalogue:copy_status' copy.pk %}" class="row" style="justify-content:flex-end">{% csrf_token %}
+              <select name="status" class="input" style="min-height:32px;height:32px;padding:0 8px;width:auto;font-size:13px">
+                <option value="AVAILABLE">Available</option><option value="DAMAGED">Damaged</option><option value="LOST">Lost</option><option value="WITHDRAWN">Withdrawn</option>
+              </select><button class="btn ghost sm">Set</button></form>{% endif %}</td>
+        {% endif %}</tr>
+      {% empty %}<tr><td colspan="5">{% include "partials/_empty.html" with icon="rfid" title="No copies yet" text="Add copies to put this book on the shelf." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head"><div class="ico-bubble violet">{% icon "thumbs" 18 %}</div><h2>Faculty recommendations</h2></div>
+      {% for r in recs %}
+        <div class="note"><span class="avatar STAFF">{{ r.staff.profile.initials }}</span><div><b>{{ r.staff.profile.display_name }}</b><span class="small muted">{{ r.subject }} · “{{ r.note|default:"Recommended" }}”</span></div></div>
+      {% empty %}<div class="card-body muted small">No recommendations yet.</div>{% endfor %}
+      {% if role == "STAFF" %}
+      <div class="card-body" style="border-top:1px solid var(--line)">
+        {% if my_rec %}
+          <form method="post" action="{% url 'catalogue:unrecommend' book.pk %}">{% csrf_token %}<button class="btn ghost block">{% icon "x" 16 %} Remove my recommendation</button></form>
+        {% else %}
+          <form method="post" action="{% url 'catalogue:recommend' book.pk %}">{% csrf_token %}
+            <div class="field">{{ rec_form.subject.label_tag }}{{ rec_form.subject }}</div>
+            <div class="field mt-s">{{ rec_form.note.label_tag }}{{ rec_form.note }}</div>
+            <button class="btn block mt-s">{% icon "star" 16 %} Recommend to students</button>
+          </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% if other_editions %}
+    <div class="card mt">
+      <div class="card-head"><div class="ico-bubble blue">{% icon "layers" 18 %}</div><h2>Other editions</h2></div>
+      <ul class="list">{% for b in other_editions %}<li><div class="grow"><b><a href="{% url 'catalogue:book_detail' b.pk %}">{{ b.edition }} edition</a></b><span>{{ b.year|default:"" }}</span></div><span class="avail {% if not b.avail %}none{% endif %}">{{ b.avail }} of {{ b.total }}</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if popular %}
+<h2 class="mt" style="font-size:20px;margin-bottom:16px">Popular in {{ book.subject }}</h2>
+<div class="books">{% for book in popular %}{% include "partials/_book_card.html" %}{% endfor %}</div>
+{% endif %}
+{% endblock %}

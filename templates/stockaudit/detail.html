@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Stock audit {{ audit.academic_year }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Academic year {{ audit.academic_year }}</h1><p>Started {{ audit.started_on|date:"d M Y" }}{% if not audit.is_open %} · Closed {{ audit.closed_on|date:"d M Y" }}{% endif %}</p></div>
+{% if audit.is_open %}<div class="actions"><form method="post" action="{% url 'stockaudit:close' audit.pk %}">{% csrf_token %}<button class="btn danger" data-confirm="Close the audit? Every shelf copy not scanned will be marked MISSING.">{% icon "check" 16 %} Close audit</button></form></div>{% endif %}</div>
+{% if audit.is_open %}
+<div class="grid g-main">
+  <div class="card card-pad">
+    <div class="row"><h2>Scanned {{ scanned }} of {{ shelf }} shelf copies</h2><span class="spacer"></span><b>{{ progress }}%</b></div>
+    <div class="progress mt-s"><div style="width:{{ progress }}%"></div></div>
+    <form method="post" class="mt" autocomplete="off">{% csrf_token %}
+      <div class="field"><label for="codes">Scan RFID tags (one or many, each on its own line)</label><textarea id="codes" name="codes" class="scan-input" rows="5" placeholder="Walk along the shelf with the handheld reader…" autofocus></textarea></div>
+      <button class="btn mt-s">{% icon "scan" 16 %} Save scans</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Last scanned</h2></div>
+    <ul class="list">{% for s in scans %}<li><div class="grow"><b>{{ s.copy.book.title }}</b><span class="mono">{{ s.copy.accession_no }}</span></div><span class="small muted">{{ s.scanned_on|time:"H:i" }}</span></li>{% empty %}<li class="muted">Nothing scanned yet.</li>{% endfor %}</ul>
+  </div>
+</div>
+{% else %}
+<div class="grid g-4">
+  <div class="card stat"><div class="ico-bubble blue">{% icon "layers" %}</div><div><div class="num">{{ audit.expected_count }}</div><div class="lbl">Expected on shelves</div></div></div>
+  <div class="card stat"><div class="ico-bubble green">{% icon "check" %}</div><div><div class="num">{{ audit.found_count }}</div><div class="lbl">Found</div></div></div>
+  <div class="card stat"><div class="ico-bubble amber">{% icon "swap" %}</div><div><div class="num">{{ audit.on_loan_count }}</div><div class="lbl">With members</div></div></div>
+  <div class="card stat"><div class="ico-bubble red">{% icon "alert" %}</div><div><div class="num">{{ audit.missing_count }}</div><div class="lbl">Missing</div></div></div>
+</div>
+<div class="card mt table-wrap">
+  <div class="card-head"><h2>Missing books</h2><span class="spacer"></span><button class="btn ghost sm" onclick="window.print()">{% icon "file" 14 %} Print</button></div>
+  <table class="table"><thead><tr><th>Accession</th><th>Book</th><th>Department</th><th>RFID tag</th></tr></thead>
+  <tbody>{% for f in findings %}<tr><td class="mono">{{ f.copy.accession_no }}</td><td><a href="{% url 'catalogue:book_detail' f.copy.book_id %}">{{ f.copy.book.title }}</a> <span class="small muted">{{ f.copy.book.edition }} ed.</span></td><td>{{ f.copy.book.department.code|default:f.copy.book.get_section_display }}</td><td class="mono small">{{ f.copy.rfid_tag }}</td></tr>
+  {% empty %}<tr><td colspan="4">{% include "partials/_empty.html" with icon="circle-check" title="Nothing missing" text="Every book was found." %}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endif %}
+{% endblock %}

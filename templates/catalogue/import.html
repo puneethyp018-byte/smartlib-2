@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Import books{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Import books from CSV</h1><p>Add many books at once, with their cover images and RFID copies.</p></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'catalogue:sample_csv' %}">{% icon "sheet" 16 %} Download template</a></div>
+</div>
+
+{% if report %}
+<div class="card mb">
+  <div class="card-head">
+    {% if report.errors %}<div class="ico-bubble red">{% icon "alert" 16 %}</div><div><h2>Nothing was imported</h2><span class="sub">Fix the rows below and upload again. No data was changed.</span></div>
+    {% elif report.dry_run %}<div class="ico-bubble blue">{% icon "check" 16 %}</div><div><h2>Check passed — {{ report.rows }} row{{ report.rows|pluralize }} ready</h2><span class="sub">This was a test run. Untick “Check only” to import.</span></div>
+    {% else %}<div class="ico-bubble green">{% icon "circle-check" 16 %}</div><div><h2>Import complete</h2><span class="sub">{{ report.rows }} row{{ report.rows|pluralize }} processed</span></div>{% endif %}
+  </div>
+  <div class="card-body">
+    {% if not report.errors and not report.dry_run %}
+    <div class="report-num"><div><b>{{ report.created }}</b><span>New titles</span></div><div><b>{{ report.updated }}</b><span>Existing titles updated</span></div><div><b>{{ report.copies }}</b><span>RFID copies added</span></div><div><b>{{ report.covers }}</b><span>Cover images saved</span></div></div>
+    {% endif %}
+    {% if report.errors %}<ul class="list" style="margin:-6px -20px">{% for e in report.errors %}<li style="color:var(--danger)">{% icon "x" 14 %} {{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if report.warnings %}<ul class="list" style="margin:{% if report.errors %}10px{% else %}14px{% endif %} -20px -6px">{% for w in report.warnings %}<li style="color:var(--warning)">{% icon "alert" 14 %} {{ w }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid g-side">
+  <div class="card card-pad">
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <div class="field">
+        <label for="csv_file">1. CSV file <span style="color:var(--danger)">*</span></label>
+        <div class="drop"><div class="ico-bubble">{% icon "sheet" 18 %}</div><input id="csv_file" type="file" name="csv_file" accept=".csv,text/csv" required style="flex:1"></div>
+        <span class="help">UTF-8 CSV, up to 2,000 rows and 5 MB. In Excel use File → Save As → “CSV UTF-8”.</span>
+      </div>
+      <div class="field mt">
+        <label for="images">2. Cover images (optional)</label>
+        <div class="drop"><div class="ico-bubble violet">{% icon "image" 18 %}</div><input id="images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp,.zip" multiple style="flex:1"></div>
+        <span class="help">Select many JPG/PNG/WebP files, or one ZIP of images. File names must match the <code>cover_image</code> column. Max 5 MB each.</span>
+      </div>
+      <label class="check mt" style="padding:0"><input type="checkbox" name="dry_run" value="1" checked> Check only (test the file without saving)</label>
+      <div class="form-actions"><button class="btn">{% icon "upload" 16 %} Upload and process</button><a class="btn ghost" href="{% url 'catalogue:books' %}">Cancel</a></div>
+    </form>
+  </div>
+  <div class="card card-pad">
+    <h2>How it works</h2>
+    <ol class="steps mt-s">
+      <li><span>Download the template and fill one row per title.</span></li>
+      <li><span>Put cover photos in a folder; write each file name in <code>cover_image</code>.</span></li>
+      <li><span>Upload with “Check only” ticked. Fix any listed rows.</span></li>
+      <li><span>Untick and upload again. Each copy gets its own RFID tag.</span></li>
+    </ol>
+    <p class="small muted mt">If a title, author, edition and volume already exist, new copies are added to it and the cover is replaced. The whole file is saved together or not at all.</p>
+  </div>
+</div>
+
+<div class="card mt table-wrap">
+  <div class="card-head"><div><h2>Columns</h2><span class="sub">Header names are not case sensitive; extra columns are ignored</span></div></div>
+  <table class="table"><thead><tr><th>Column</th><th>Required</th><th>Notes</th></tr></thead>
+  <tbody>{% for name, req, note in columns %}<tr><td class="mono"><b>{{ name }}</b></td><td>{% if req == "Yes" %}<span class="badge blue">Required</span>{% elif req == "No" %}<span class="badge">Optional</span>{% else %}<span class="badge amber">{{ req }}</span>{% endif %}</td><td>{{ note|default:"—" }}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% load ui %}<!doctype html>
+<html lang="en"><head>{% include "base_head.html" %}<title>Self-service kiosk · SmartLib</title></head>
+<body class="kiosk-body" data-timeout="{{ timeout }}" data-member="{% if member %}1{% else %}0{% endif %}">
+<header class="kiosk-top">
+  <span class="brand-mark">{% icon "books" 20 %}</span><span class="brand-name">SmartLib</span><span class="badge" style="margin-left:6px;background:rgba(255,255,255,.08);color:#d0d5dd;border-color:rgba(255,255,255,.15)">Self-service kiosk</span>
+  <span class="clock" id="clock"></span>
+  <form method="post" action="{% url 'circulation:kiosk_exit' %}">{% csrf_token %}<button class="btn ghost sm" data-confirm="Close kiosk mode on this computer?">{% icon "x" 14 %} Exit</button></form>
+</header>
+<main class="kiosk-main">
+  <div class="kiosk-panel">
+    <section class="k-card">
+      <div class="k-steps">
+        <span class="{% if member or pending %}done{% else %}on{% endif %}">{% if member or pending %}{% icon "check" 14 %}{% else %}1{% endif %} Scan ID card</span>
+        <span class="{% if member %}done{% elif pending %}on{% endif %}">{% if member %}{% icon "check" 14 %}{% else %}2{% endif %} Enter PIN</span>
+        <span class="{% if member %}on{% endif %}">3 Scan books</span>
+      </div>
+      {% if member %}
+        <h1>Hi {{ member.first_name }}, scan your book</h1>
+        <p>Tap the book on the reader. A new book is <b>issued</b>. A book you already have is <b>returned</b>.</p>
+        <form method="post" class="scan-zone" autocomplete="off">{% csrf_token %}
+          <div class="pulse">{% icon "rfid" 38 %}</div>
+          <input type="hidden" name="action" value="book">
+          <label class="sr-only" for="code">Book RFID tag</label>
+          <input id="code" name="code" placeholder="Waiting for book tag…" required>
+          <p class="small" style="margin:12px 0 0">No reader? Type the number and press Enter.</p>
+        </form>
+      {% elif pending %}
+        <h1>Hi {{ pending_name }}, enter your PIN</h1>
+        <p>Type your 4-digit kiosk PIN to confirm it is you.</p>
+        <form method="post" class="scan-zone" autocomplete="off">{% csrf_token %}
+          <div class="pulse">{% icon "lock" 36 %}</div>
+          <input type="hidden" name="action" value="pin">
+          <label class="sr-only" for="code">4-digit PIN</label>
+          <input id="code" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required style="letter-spacing:.6em">
+          <p class="small" style="margin:12px 0 0">3 wrong tries lock the card here for 5 minutes.</p>
+        </form>
+        <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="done"><button class="btn ghost sm">{% icon "x" 14 %} Not me — start again</button></form>
+      {% else %}
+        <h1>Borrow or return in seconds</h1>
+        <p>No need to wait for the librarian. Scan your ID card (USN / Staff ID) to start.</p>
+        <form method="post" class="scan-zone" autocomplete="off">{% csrf_token %}
+          <div class="pulse">{% icon "idcard" 38 %}</div>
+          <input type="hidden" name="action" value="card">
+          <label class="sr-only" for="code">ID card number</label>
+          <input id="code" name="code" placeholder="Waiting for ID card…" required>
+          <p class="small" style="margin:12px 0 0">No reader? Type the number and press Enter.</p>
+        </form>
+      {% endif %}
+      {% if result %}
+      <div class="k-result {{ result.kind }}">
+        <span class="ico-bubble {% if result.kind == 'error' %}red{% elif result.kind == 'return' %}blue{% else %}green{% endif %}">{% if result.kind == 'error' %}{% icon "alert" 22 %}{% elif result.kind == 'return' %}{% icon "return" 22 %}{% else %}{% icon "check" 22 %}{% endif %}</span>
+        <div><b>{{ result.title }}</b><span>{{ result.text }}</span></div>
+      </div>
+      {% endif %}
+    </section>
+    <aside class="k-card dark">
+      {% if member %}
+        <div class="k-member"><span class="avatar {{ member.profile.role }}">{{ member.profile.initials }}</span><div><b style="color:#fff">{{ member.profile.display_name }}</b><span style="color:#9aa8bd;font-size:13px" class="mono">{{ member.profile.member_id }} · {{ member.profile.get_role_display }}</span></div></div>
+        <div class="row mt" style="gap:12px">
+          <div class="k-tile"><b>{{ loans|length }} / {{ member.profile.max_books }}</b><div>books with you</div></div>
+          <div class="k-tile"><b>{{ owed|inr }}</b><div>fine due</div></div>
+        </div>
+        {% for h in holds %}<div class="k-result issue" style="margin-top:16px;color:#067647">{% icon "bookmark" 18 %}<div><b>Kept for you: {{ h.book.title|truncatechars:30 }}</b><span>Collect by {{ h.hold_until|date:"d M" }} — just scan it here</span></div></div>{% endfor %}
+        <ul class="k-list">{% for loan in loans %}<li>{% icon "book" 18 %}<div><div style="color:#fff">{{ loan.copy.book.title|truncatechars:34 }}</div><span>Due {{ loan.due_on|date:"d M Y" }}</span></div>{% include "partials/_due.html" %}</li>{% empty %}<li><span>No books with you right now.</span></li>{% endfor %}</ul>
+        <form method="post" id="done-form" class="mt">{% csrf_token %}<input type="hidden" name="action" value="done"><button class="btn amber lg block">{% icon "check" 18 %} I'm done</button></form>
+        <p class="small" style="color:#9dbac0;text-align:center">Signs out by itself after {{ timeout|floatformat:0 }} seconds of no activity.</p>
+      {% else %}
+        <h2 style="font-size:18px">How it works</h2>
+        <ul class="k-list">
+          <li><span class="ico-bubble" style="background:rgba(255,255,255,.06);color:#84adff;border-color:rgba(255,255,255,.1)">{% icon "idcard" 20 %}</span><div><div style="color:#fff">Scan your ID card</div><span>Your USN or staff ID</span></div></li>
+          <li><span class="ico-bubble" style="background:rgba(255,255,255,.06);color:#84adff;border-color:rgba(255,255,255,.1)">{% icon "lock" 20 %}</span><div><div style="color:#fff">Enter your 4-digit PIN</div><span>Set it once under My profile</span></div></li>
+          <li><span class="ico-bubble" style="background:rgba(255,255,255,.06);color:#84adff;border-color:rgba(255,255,255,.1)">{% icon "rfid" 20 %}</span><div><div style="color:#fff">Tap each book on the reader</div><span>Issue and return both work here</span></div></li>
+          <li><span class="ico-bubble" style="background:rgba(255,255,255,.06);color:#84adff;border-color:rgba(255,255,255,.1)">{% icon "bell" 20 %}</span><div><div style="color:#fff">Get your due date</div><span>We send an alert before it is due</span></div></li>
+        </ul>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+{% load static %}<script src="{% static 'js/app.js' %}"></script>
+</body></html>

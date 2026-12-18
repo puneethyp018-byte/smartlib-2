@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Add copies{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Add copies of “{{ book.title }}”</h1><p>{{ book.edition }} edition · currently {{ book.total_count }} cop{{ book.total_count|pluralize:"y,ies" }}. Stick an RFID label inside each book, then scan the labels below. Or leave the box empty and SmartLib makes tag numbers to print.</p></div></div>
+<div class="grid g-side">
+  <div class="card card-pad">
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/_form.html" with full="tags" %}
+      <div class="form-actions"><button class="btn">{% icon "plus" 16 %} Add copies</button><a class="btn ghost" href="{% url 'catalogue:book_detail' book.pk %}">Skip for now</a></div>
+    </form>
+  </div>
+  <div class="card card-pad">
+    <div class="ico-bubble">{% icon "scan" %}</div>
+    <h3 class="mt-s">How RFID works here</h3>
+    <p class="small muted">A USB RFID reader works like a keyboard. When you tap a label, it types the tag number and presses Enter. So every scan box in SmartLib works with a reader, a barcode gun, or typing by hand.</p>
+  </div>
+</div>
+{% endblock %}

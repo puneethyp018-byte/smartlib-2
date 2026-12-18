@@ -1,0 +1,7 @@
+{% load ui %}<!doctype html>
+<html lang="en"><head>{% include "base_head.html" %}<title>Kiosk is off · SmartLib</title></head>
+<body class="kiosk-body"><main class="kiosk-main"><div class="k-card" style="max-width:560px;text-align:center">
+<div class="ico-bubble" style="margin:0 auto 16px;width:56px;height:56px">{% icon "monitor" 30 %}</div>
+<h1 style="font-size:24px">Kiosk mode is off</h1>
+<p>A librarian must open the kiosk on this computer first (Dashboard → Open kiosk).</p>
+<a class="btn lg" href="{% url 'accounts:login' %}">Go to sign in</a></div></main></body></html>

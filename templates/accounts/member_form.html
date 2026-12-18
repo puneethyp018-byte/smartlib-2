@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Add member{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Add a member</h1><p>Students sign in with their USN. Staff sign in with their staff ID.</p></div></div>
+<div class="card card-pad" style="max-width:860px">
+  <form method="post" novalidate>{% csrf_token %}{% include "partials/_form.html" %}
+    <div class="form-actions"><button class="btn">{% icon "check" 16 %} Save member</button><a class="btn ghost" href="{% url 'accounts:members' %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

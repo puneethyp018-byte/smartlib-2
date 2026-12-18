@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My books{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My books &amp; dues</h1><p>You can hold {{ profile.max_books }} books for {{ profile.loan_days }} days. Late fine is {{ profile.fine_per_day|inr }} a day. You can renew a book once if it is not late.</p></div></div>
+<div class="grid g-3 mb">
+  <div class="card stat"><div class="ico-bubble">{% icon "book" %}</div><div><div class="num">{{ active|length }} / {{ profile.max_books }}</div><div class="lbl">Books with me</div></div></div>
+  <div class="card stat"><div class="ico-bubble red">{% icon "rupee" %}</div><div><div class="num">{{ owed|inr }}</div><div class="lbl">Fine due</div><div class="sub">Pay at the library desk</div></div></div>
+  <div class="card stat"><div class="ico-bubble amber">{% icon "calendar" %}</div><div><div class="num" style="font-size:20px">{% if active %}{{ active.0.due_on|date:"d M Y" }}{% else %}—{% endif %}</div><div class="lbl">Next due date</div></div></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Borrowed now</h2></div>
+  {% for loan in active %}
+  <div class="loan-card">{% include "partials/_cover.html" with book=loan.copy.book size="mini" %}
+    <div style="flex:1;min-width:0"><b><a href="{% url 'catalogue:book_detail' loan.copy.book_id %}" style="color:inherit">{{ loan.copy.book.title }}</a></b>
+      <div class="small muted">{{ loan.copy.book.edition }} ed. · Issued {{ loan.issued_on|date:"d M" }} via {{ loan.get_channel_display|lower }} · Due {{ loan.due_on|date:"d M Y" }}{% if loan.renewals %} · renewed{% endif %}</div>
+      {% if loan.current_fine %}<div class="small" style="color:var(--danger);font-weight:600">Fine so far: {{ loan.current_fine|inr }}</div>{% endif %}</div>
+    {% include "partials/_due.html" %}
+    {% if not loan.is_overdue and loan.renewals == 0 %}<form method="post" action="{% url 'circulation:renew' loan.pk %}">{% csrf_token %}<button class="btn ghost sm">{% icon "refresh" 14 %} Renew</button></form>{% endif %}
+  </div>
+  {% empty %}{% include "partials/_empty.html" with icon="book" title="No books with you" text="Pick a book and scan it at the kiosk." %}{% endfor %}
+</div>
+{% if reservations %}
+<div class="card mt">
+  <div class="card-head"><div class="ico-bubble amber">{% icon "clock" 16 %}</div><div><h2>My reservations</h2><span class="sub">We keep the next returned copy for you for 3 days</span></div></div>
+  {% for r in reservations %}
+  <div class="loan-card">{% include "partials/_cover.html" with book=r.book size="mini" %}
+    <div style="flex:1;min-width:0"><b><a href="{% url 'catalogue:book_detail' r.book_id %}" style="color:inherit">{{ r.book.title }}</a></b>
+      <div class="small muted">Reserved {{ r.created_on|date:"d M Y" }}</div></div>
+    {% if r.status == "READY" %}<span class="due">Ready · collect by {{ r.hold_until|date:"d M" }}</span>{% else %}<span class="due soon">#{{ r.queue_position }} in queue</span>{% endif %}
+    <form method="post" action="{% url 'circulation:reservation_cancel' r.pk %}">{% csrf_token %}<button class="btn ghost sm">Cancel</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="card mt table-wrap">
+  <div class="card-head"><h2>History</h2></div>
+  <table class="table">
+    <thead><tr><th>Book</th><th>Issued</th><th>Returned</th><th>Days late</th><th class="right">Fine</th></tr></thead>
+    <tbody>{% for loan in history %}
+      <tr><td>{{ loan.copy.book.title }}</td><td>{{ loan.issued_on|date:"d M Y" }}</td><td>{{ loan.returned_on|date:"d M Y" }}</td><td>{{ loan.days_overdue|default:"—" }}</td>
+      <td class="right">{% if loan.fine_amount %}{{ loan.fine_amount|inr }} {% if loan.fine_paid_on %}<span class="badge green">Paid</span>{% else %}<span class="badge red">Unpaid</span>{% endif %}{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">Nothing returned yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

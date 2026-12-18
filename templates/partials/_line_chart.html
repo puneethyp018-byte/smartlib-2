@@ -1,0 +1,7 @@
+<div class="chart"><svg viewBox="0 0 {{ line.w }} {{ line.h }}" role="img" aria-label="Books issued and returned, last 30 days">
+  <defs><linearGradient id="gradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4338ca" stop-opacity=".22"/><stop offset="1" stop-color="#1d4ed8" stop-opacity="0"/></linearGradient></defs>
+  {% for g in line.grid %}<line class="grid-line" x1="{{ line.x0 }}" x2="{{ line.x1 }}" y1="{{ g.y }}" y2="{{ g.y }}"/><text class="axis" x="{{ line.x0|add:'-8' }}" y="{{ g.y }}" dy="4" text-anchor="end">{{ g.label }}</text>{% endfor %}
+  {% for xl in line.xlabels %}<text class="axis" x="{{ xl.x }}" y="{{ line.h }}" text-anchor="middle">{{ xl.label }}</text>{% endfor %}
+  {% with p=line.paths.0 %}<path class="s1-area" d="{{ p.area }}"/><path class="s1" d="{{ p.line }}"/><circle class="pt" cx="{{ p.last.0 }}" cy="{{ p.last.1 }}" r="4"/>{% endwith %}
+  {% with p=line.paths.1 %}<path class="s2" d="{{ p.line }}"/>{% endwith %}
+</svg></div>

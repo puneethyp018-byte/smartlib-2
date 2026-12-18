@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Financial year{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if year %}Financial year {{ year.name }}{% else %}Financial year{% endif %}</h1><p>{% if year %}{{ year.start_date|date:"d M Y" }} to {{ year.end_date|date:"d M Y" }}{% if year.is_current %} · <span class="badge green">Current</span>{% endif %}{% else %}Add a year to start tracking the budget.{% endif %}</p></div>
+  <div class="actions">
+    {% if years %}<form><select class="input" name="fy" onchange="this.form.submit()" style="min-height:40px;height:40px;width:auto">{% for y in years %}<option value="{{ y.pk }}" {% if y == year %}selected{% endif %}>FY {{ y.name }}</option>{% endfor %}</select></form>{% endif %}
+    <a class="btn ghost" href="{% url 'finance:year_add' %}">{% icon "calendar" 16 %} New year</a>
+    <a class="btn ghost" href="{% url 'finance:expense_add' %}">{% icon "wallet" 16 %} Other expense</a>
+    <a class="btn ghost" href="{% url 'finance:report' %}{% if year %}?fy={{ year.pk }}{% endif %}" target="_blank">{% icon "file" 16 %} PDF report</a>
+    <a class="btn ghost" href="{% url 'finance:export' %}{% if year %}?fy={{ year.pk }}{% endif %}">{% icon "download" 16 %} Export</a>
+    <a class="btn" href="{% url 'finance:purchase_add' %}">{% icon "receipt" 16 %} Record purchase</a>
+  </div>
+</div>
+{% if year %}
+<div class="grid g-4">
+  <div class="card stat"><div class="ico-bubble blue">{% icon "wallet" %}</div><div><div class="num">{{ year.budget|inr0 }}</div><div class="lbl">Budget</div></div></div>
+  <div class="card stat"><div class="ico-bubble amber">{% icon "receipt" %}</div><div><div class="num">{{ year.total_spent|inr0 }}</div><div class="lbl">Amount spent</div><div class="sub">Books {{ year.books_spent|inr }} · Other {{ year.other_spent|inr }}</div></div></div>
+  <div class="card stat"><div class="ico-bubble green">{% icon "coins" %}</div><div><div class="num" style="color:{% if year.balance < 0 %}var(--danger){% else %}var(--success){% endif %}">{{ year.balance|inr0 }}</div><div class="lbl">Balance</div></div></div>
+  <div class="card stat"><div class="ico-bubble violet">{% icon "books" %}</div><div><div class="num">{{ year.books_bought }}</div><div class="lbl">Books bought</div><div class="sub">{{ year.titles_bought }} titles · fines {{ year.fines_collected|inr }}</div></div></div>
+</div>
+<div class="grid g-main mt">
+  <div class="card card-pad">
+    <div class="row"><h2>Budget used</h2><span class="spacer"></span><b>{{ year.used_percent }}%</b></div>
+    <div class="progress mt-s {% if year.used_percent > 85 %}warn{% endif %}"><div style="width:{{ year.used_percent }}%"></div></div>
+    <p class="small muted">Imported books cost {{ imported_spent|inr }} this year, already converted to Rupees at the rate on the purchase day.</p>
+    <h3 class="mt">Spent by department</h3>
+    <div class="hbars mt-s">{% for r in by_dept %}<div class="hbar"><b>{{ r.book__department__code|default:"Other" }}</b><div class="track"><div class="fill" style="width:{{ r.width }}%"></div></div><span class="right small">{{ r.qty }} bks</span></div>{% empty %}<p class="muted small">No purchases yet.</p>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Other expenses</h2></div>
+    <ul class="list">{% for e in expenses %}<li><div class="grow"><b>{{ e.title }}</b><span>{{ e.get_category_display }} · {{ e.date|date:"d M" }}</span></div><b>{{ e.amount_inr|inr }}</b></li>{% empty %}<li class="muted">None recorded.</li>{% endfor %}</ul>
+  </div>
+</div>
+<div class="card mt table-wrap">
+  <div class="card-head"><h2>Book purchases</h2></div>
+  <table class="table"><thead><tr><th>Date</th><th>Invoice</th><th>Vendor</th><th>Book</th><th>Qty</th><th>Unit price</th><th class="right">Total (₹)</th></tr></thead>
+  <tbody>{% for p in purchases %}
+    <tr><td class="nowrap">{{ p.date|date:"d M Y" }}</td><td class="mono">{{ p.invoice_no }}</td><td>{{ p.vendor }}</td><td><a href="{% url 'catalogue:book_detail' p.book_id %}">{{ p.book.title|truncatechars:36 }}</a></td><td>{{ p.quantity }}</td>
+    <td>{{ p.currency.symbol }}{{ p.unit_price }}{% if p.currency.code != "INR" %} <span class="badge amber">{{ p.currency.code }} @ ₹{{ p.exchange_rate|floatformat:2 }}</span>{% endif %}</td><td class="right"><b>{{ p.total_inr|inr }}</b></td></tr>
+  {% empty %}<tr><td colspan="7">{% include "partials/_empty.html" with icon="receipt" title="No purchases this year" %}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% else %}
+<div class="card">{% include "partials/_empty.html" with icon="calendar" title="No financial year yet" text="Click New year to add 2026-27 with its budget." %}</div>
+{% endif %}
+{% endblock %}

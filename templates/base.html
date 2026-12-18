@@ -1,0 +1,100 @@
+{% load ui %}<!doctype html>
+<html lang="en">
+<head>
+{% include "base_head.html" %}
+<title>{% block title %}Dashboard{% endblock %} · SmartLib</title>
+</head>
+<body class="role-{{ role }}">
+<div class="shell">
+  <aside class="sidebar" aria-label="Main menu">
+    <a class="brand" href="{% url 'core:dashboard' %}">
+      <span class="brand-mark">{% icon "books" 22 %}</span>
+      <span><span class="brand-name">SmartLib</span><br><span class="brand-sub">{{ profile.get_role_display }} portal</span></span>
+    </a>
+    <nav class="nav">
+      <a href="{% url 'core:dashboard' %}" class="{% active '/dashboard' %}">{% icon "dashboard" %} Dashboard</a>
+      {% if role == "LIBRARIAN" %}
+        <div class="nav-label">Circulation</div>
+        <a href="{% url 'circulation:desk' %}" class="{% active '/circulation/desk' %}">{% icon "scan" %} Issue &amp; return desk</a>
+        <a href="{% url 'circulation:loans' %}" class="{% active '/circulation/loans' %}">{% icon "swap" %} All loans</a>
+        <a href="{% url 'circulation:reservations' %}" class="{% active '/circulation/reservations' %}">{% icon "bookmark" %} Reservations</a>
+        <a href="{% url 'circulation:fines' %}" class="{% active '/circulation/fines' %}">{% icon "rupee" %} Fines</a>
+        <a href="{% url 'accounts:members' %}" class="{% active '/accounts/members' %}">{% icon "users" %} Members</a>
+        <div class="nav-label">Collection</div>
+        <a href="{% url 'catalogue:books' %}" class="{% if request.path == '/books/' and not request.GET.section %}is-active{% endif %}">{% icon "book" %} Catalogue</a>
+        <a href="{% url 'catalogue:departments' %}" class="{% active '/books/shelves' %}">{% icon "building" %} Department shelves</a>
+        <a href="{% url 'catalogue:book_add' %}" class="{% active '/books/add' %}">{% icon "plus" %} Add book</a>
+        <a href="{% url 'catalogue:import' %}" class="{% active '/books/import' %}">{% icon "upload" %} Import from CSV</a>
+        <a href="{% url 'catalogue:requests' %}" class="{% active '/books/requests' %}">{% icon "inbox" %} Purchase requests</a>
+        <a href="{% url 'digital:library' %}" class="{% active '/elibrary' %}">{% icon "globe" %} Digital library</a>
+        <div class="nav-label">Management</div>
+        <a href="{% url 'finance:overview' %}" class="{% active '/finance' %}">{% icon "wallet" %} Financial year</a>
+        <a href="{% url 'catalogue:currencies' %}" class="{% active '/books/currencies' %}">{% icon "coins" %} Currency rates</a>
+        <a href="{% url 'stockaudit:list' %}" class="{% active '/audit' %}">{% icon "audit" %} Stock audit</a>
+      {% else %}
+        <div class="nav-label">Library</div>
+        <a href="{% url 'catalogue:books' %}" class="{% if request.path == '/books/' and not request.GET.section %}is-active{% endif %}">{% icon "search" %} Search books</a>
+        <a href="{% url 'catalogue:departments' %}" class="{% active '/books/shelves' %}">{% icon "building" %} Department shelves</a>
+        <a href="{% url 'catalogue:books' %}?section=MAG" class="{% if request.GET.section == 'MAG' %}is-active{% endif %}">{% icon "magazine" %} Magazines</a>
+        <a href="{% url 'catalogue:books' %}?section=EXAM" class="{% if request.GET.section == 'EXAM' %}is-active{% endif %}">{% icon "exam" %} Competitive exams</a>
+        <a href="{% url 'catalogue:recommendations' %}" class="{% active '/books/recommendations' %}">{% icon "star" %} Recommended</a>
+        <a href="{% url 'digital:library' %}" class="{% active '/elibrary' %}">{% icon "globe" %} E-books &amp; journals</a>
+        <div class="nav-label">My account</div>
+        <a href="{% url 'circulation:my_loans' %}" class="{% active '/circulation/my-books' %}">{% icon "bookmark" %} My books &amp; dues</a>
+        {% if role == "STAFF" %}<a href="{% url 'catalogue:requests' %}" class="{% active '/books/requests' %}">{% icon "send" %} Request a book</a>{% endif %}
+      {% endif %}
+      <a href="{% url 'core:notifications' %}" class="{% active '/alerts' %}">{% icon "bell" %} Alerts {% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>
+    </nav>
+    {% if role == "LIBRARIAN" %}
+    <div class="sidebar-card">
+      <b>Self-service kiosk</b>
+      Students scan their ID card and the book. No waiting at the desk.
+      <form method="post" action="{% url 'circulation:kiosk_launch' %}">{% csrf_token %}
+        <button class="btn ghost sm" data-confirm="This signs you out and turns this screen into the kiosk. Continue?">{% icon "monitor" 16 %} Open kiosk</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="sidebar-card">
+      <b>Skip the queue</b>
+      Use the kiosk at the entrance: scan your {{ profile.id_label }} card, then scan the book.
+    </div>
+    {% endif %}
+    <div class="sidebar-foot">{% icon "shield" 14 %} SmartLib · Secure session</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-toggle-nav aria-label="Open menu">{% icon "menu" %}</button>
+      <nav class="crumbs" aria-label="Breadcrumb">{% icon "home" 15 %} {% icon "chevron" 14 %} {% for c in crumbs %}{% if not forloop.first %}{% icon "chevron" 14 %} {% endif %}{% if forloop.last %}<b>{{ c }}</b>{% else %}<span>{{ c }}</span>{% endif %}{% endfor %}</nav>
+      <form class="search" action="{% url 'catalogue:books' %}" role="search">
+        {% icon "search" 18 %}
+        <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search books, ISBN or scan RFID…" aria-label="Search books"><kbd>/</kbd>
+      </form>
+      <a class="icon-btn" href="{% url 'core:notifications' %}" aria-label="Alerts">{% icon "bell" %}{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+      <a class="user-chip" href="{% url 'accounts:profile' %}">
+        <span class="avatar {{ role }}">{{ profile.initials }}</span>
+        <span class="who"><b>{{ profile.display_name }}</b><small>{{ profile.member_id }}</small></span>
+      </a>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+        <button class="icon-btn" aria-label="Sign out" title="Sign out">{% icon "logout" %}</button>
+      </form>
+    </header>
+    <main class="content">
+      {% if messages %}
+      <div class="toasts">
+        {% for m in messages %}
+        <div class="toast {{ m.tags }}" role="status">
+          {% if m.tags == "success" %}{% icon "circle-check" %}{% elif m.tags == "error" %}{% icon "alert" %}{% else %}{% icon "info" %}{% endif %}
+          <span>{{ m }}</span><button aria-label="Close">{% icon "x" 16 %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% load static %}<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
